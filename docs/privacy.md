@@ -1,0 +1,25 @@
+# Gemba Lens privacy rules and release audit
+
+Owner: Juno (privacy-security-reviewer). These rules are release gates.
+
+## Promise (shown in the app)
+"Everything runs in your browser. Photos you choose and the work-area library stay on this device. Video is never saved or sent: Gemba Lens keeps only a line of dots showing where a person walked."
+
+## Rules
+| ID | Rule | How it is checked |
+|---|---|---|
+| PRIV-01 | No video, frame or face is stored. The `paths` store holds numbers only (points, calibration, stats, heatmap grid). | Unit test: the DB API rejects any Blob/ImageData/ArrayBuffer-of-pixels in a path record; browser test reads every stored record after a spaghetti run and finds no Blob in `paths`. |
+| PRIV-02 | No data leaves the device. No third-party runtime requests (D1). | Browser test with a same-origin network guard over the full flows; CSP `connect-src 'self'`. |
+| PRIV-03 | No `MediaRecorder` in shipped code. | Static audit of `public/**` (sample-making tools live outside `public/`). |
+| PRIV-04 | Camera tracks are stopped on Stop, page hide and navigation. | Fake-camera browser test: every track `readyState === 'ended'`. |
+| PRIV-05 | The camera is requested only after the user chooses "Use camera". | Browser test. |
+| PRIV-06 | User text is rendered with `textContent` (no HTML sinks); no `eval`. | Static audit. |
+| PRIV-07 | Headers: CSP without `unsafe-inline`/`unsafe-eval`, `wasm-unsafe-eval` allowed, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `nosniff`, `no-referrer`. | `_headers` lint. |
+| PRIV-08 | Export files contain only what the user saved (standard photos, audit thumbnails/overlays, numbers). They never contain video. | Test on the exported JSON. |
+
+Note on photos: 5S standard and audit photos are workplace photos the user chooses to save. If a person appears in one, it is stored like any other photo the user saved; the UI asks users to photograph the area without people.
+
+External links on the How it works and Resources pages are plain links the user may click. They are not runtime requests and load nothing on page view.
+
+## Sources
+[MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [MDN CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) · [MDN Permissions-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy) · [OWASP DOM XSS Prevention](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html)

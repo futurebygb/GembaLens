@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works · Gemba Lens</title>
+  <meta name="description" content="How Gemba Lens uses OpenCV.js, WebAssembly and IndexedDB, in plain words.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+  <header class="topbar glass">
+    <a class="brand" href="/#/" aria-label="Gemba Lens home"><span class="brand-mark" aria-hidden="true">◎</span> Gemba Lens</a>
+    <nav class="tabs" aria-label="Main">
+      <a href="/#/">Work areas</a>
+      <a href="/#/settings">Settings</a>
+      <a href="/how-it-works.html" aria-current="page">How it works</a>
+      <a href="/resources.html">Resources</a>
+    </nav>
+  </header>
+  <main id="view" class="view doc">
+    <h1>How it works</h1>
+    <p class="lede">Gemba Lens is a website that does its work on your own device. There is no server doing the thinking and nothing is uploaded. Three browser technologies make that possible.</p>
+
+    <section aria-labelledby="h-opencv">
+      <h2 id="h-opencv">OpenCV.js: the "eyes"</h2>
+      <p><strong>OpenCV</strong> is a free, widely used library of computer-vision tools, the kind used in factories and robots to compare pictures and follow movement. <strong>OpenCV.js</strong> is the same library made to run inside a web browser.</p>
+      <ul>
+        <li><strong>5S Snap</strong> uses it to line up your audit photo with the standard photo (it finds the same corners and edges in both), even out the lighting, and spot which zones changed. A changed zone is then <em>OK</em>, <em>Missing</em> or <em>Out of place</em> (found somewhere else in the photo).</li>
+        <li><strong>Spaghetti Diagram</strong> uses it to learn what the empty floor looks like, notice the one thing that moves (the person), and mark the middle of that shape in every frame. Joining those dots gives the walking path.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-wasm">
+      <h2 id="h-wasm">WebAssembly: why it is fast enough</h2>
+      <p>OpenCV is written in C++. <strong>WebAssembly</strong> (Wasm) is a compact, safe format that lets browsers run code like that at close to the speed of a normal installed program. Gemba Lens ships OpenCV as two files: a small JavaScript file (about 0.2 MB) and the WebAssembly file (about 8 MB, about 2.5 MB when compressed for download). Your browser downloads them once and keeps them.</p>
+      <p>The vision work runs in a <strong>Web Worker</strong>, a helper that works in the background, so buttons keep responding while a photo or video is being checked. If a job takes too long, Gemba Lens restarts the helper instead of letting the page freeze. Memory is handed back after every step, which matters for long videos.</p>
+      <p>Video frames only ever exist for a moment in memory. They are never saved and never sent anywhere: Gemba Lens keeps only the list of points where the person walked.</p>
+    </section>
+
+    <section aria-labelledby="h-idb">
+      <h2 id="h-idb">IndexedDB: your library, on this device</h2>
+      <p><strong>IndexedDB</strong> is a small database built into every modern browser. Gemba Lens uses it to keep your work areas, standard photos and zones, audits, walking paths and Kaizen Reports, so they are still there when you reload the page or come back next week.</p>
+      <ul>
+        <li>The data belongs to this browser on this device. Another browser or device will not see it.</li>
+        <li>Browsers may clear site data when space runs low, and Safari can clear it after 7 days without a visit. Use <a href="/#/settings">Export library</a> to keep a backup file, and <em>Import library</em> to bring it back or move it to another device.</li>
+        <li><a href="/#/settings">Reset app data</a> deletes the whole library from this browser.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-honest">
+      <h2 id="h-honest">What the numbers mean</h2>
+      <ul>
+        <li>The <strong>5S Snap score</strong> shows how many photographed zones match your standard. It is evidence for <em>Set in Order</em> and <em>Standardize</em>, not a full 5S audit: Sort, Shine and Sustain still need a person at the gemba.</li>
+        <li><strong>Walking distance</strong> is measured in feet from two floor marks you click (two-point calibration). It assumes the camera looks straight down at a flat floor. It shows <em>motion</em> waste for one person.</li>
+        <li>The <strong>Kaizen Report</strong> compares a before and an after, and warns you when they are not like for like.</li>
+      </ul>
+      <p>More detail and every source: <a href="/resources.html">Resources</a>.</p>
+    </section>
+  </main>
+  <footer class="footer"><p>Gemba Lens runs 100% in your browser. <a href="/#/">Open the app</a></p></footer>
+</body>
+</html>

@@ -1,0 +1,107 @@
+{
+  "5s": {
+    "standard": "5s-standard.jpg",
+    "audit": "5s-audit.jpg",
+    "auditAfter": "5s-audit-after.jpg",
+    "zones": "5s-sample-zones.json",
+    "expected": {
+      "Hammer": "ok",
+      "Wrench": "missing",
+      "Screwdriver": "ok",
+      "Tape measure": "misplaced",
+      "Pliers": "ok"
+    },
+    "expectedScore": 60,
+    "expectedScoreAfter": 100
+  },
+  "walk": {
+    "files": [
+      "walk-overhead.webm",
+      "walk-overhead.mp4"
+    ],
+    "width": 640,
+    "height": 360,
+    "fps": 15,
+    "calibration": {
+      "p1": [
+        100,
+        330
+      ],
+      "p2": [
+        300,
+        330
+      ],
+      "feet": 10.0
+    },
+    "pxPerFt": 20.0,
+    "stations": {
+      "Machine": [
+        6,
+        9
+      ],
+      "Tool crib": [
+        26,
+        4
+      ],
+      "Bench": [
+        20,
+        14
+      ]
+    },
+    "route": [
+      "Machine",
+      "Tool crib",
+      "Machine",
+      "Bench",
+      "Machine"
+    ],
+    "trueDistanceFt": 70.96,
+    "emptyFloorSeconds": 1.5,
+    "durationS": 23.73
+  },
+  "walkAfter": {
+    "files": [
+      "walk-overhead-after.webm",
+      "walk-overhead-after.mp4"
+    ],
+    "width": 640,
+    "height": 360,
+    "fps": 15,
+    "calibration": {
+      "p1": [
+        100,
+        330
+      ],
+      "p2": [
+        300,
+        330
+      ],
+      "feet": 10.0
+    },
+    "pxPerFt": 20.0,
+    "stations": {
+      "Machine": [
+        6,
+        9
+      ],
+      "Tool crib": [
+        9,
+        4
+      ],
+      "Bench": [
+        10,
+        13
+      ]
+    },
+    "route": [
+      "Machine",
+      "Tool crib",
+      "Machine",
+      "Bench",
+      "Machine"
+    ],
+    "trueDistanceFt": 22.98,
+    "emptyFloorSeconds": 1.5,
+    "durationS": 11.73
+  }
+}

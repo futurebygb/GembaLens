@@ -1,0 +1,51 @@
+{
+  "width": 1280,
+  "height": 860,
+  "zones": [
+    {
+      "id": "z1",
+      "name": "Hammer",
+      "x": 70,
+      "y": 150,
+      "w": 200,
+      "h": 330,
+      "weight": 1
+    },
+    {
+      "id": "z2",
+      "name": "Wrench",
+      "x": 300,
+      "y": 150,
+      "w": 200,
+      "h": 330,
+      "weight": 1
+    },
+    {
+      "id": "z3",
+      "name": "Screwdriver",
+      "x": 530,
+      "y": 150,
+      "w": 200,
+      "h": 330,
+      "weight": 1
+    },
+    {
+      "id": "z4",
+      "name": "Tape measure",
+      "x": 760,
+      "y": 150,
+      "w": 200,
+      "h": 330,
+      "weight": 1
+    },
+    {
+      "id": "z5",
+      "name": "Pliers",
+      "x": 990,
+      "y": 150,
+      "w": 220,
+      "h": 330,
+      "weight": 1
+    }
+  ]
+}

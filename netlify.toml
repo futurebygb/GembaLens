@@ -1,0 +1,8 @@
+# Gemba Lens: pure static site (D1). Owner: Bo (netlify-release-engineer).
+# No build step: the OpenCV.js split pair (D4) and the app are committed under public/.
+[build]
+  publish = "public"
+  command = ""
+
+# Headers live in public/_headers (one place, linted by tests/unit/headers-lint.test.mjs).
+# No redirects: the app uses hash routes (#/...), so every URL is a real file.

@@ -1,0 +1,25 @@
+# Gemba Lens checks. Owner: Bo (netlify-release-engineer).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Unit tests (headers lint, file sizes, privacy audit, metrics, path math)
+        run: npm run test:unit
+      - name: Browser tests (Chromium)
+        run: npm run test:e2e
+      - name: Agent config validation
+        run: python3 tools/validate-team.py
