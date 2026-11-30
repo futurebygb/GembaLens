@@ -150,5 +150,15 @@ First run: 26 unit + 21 e2e tests. Failures and where they were routed:
 ## Wave 6: Release
 README with run/test/deploy steps and this summary. Nothing ships without QA results and privacy go: **QA green, Juno: GO for deploy**, with the open risks listed in README §"Known limits". Production deploy and post-deploy `curl -I` checks are for the user (no Netlify credentials here).
 
+## Post-release: "about:srcdoc" CSP errors in Chrome (2026-11-30)
+**Report:** in the live app, Chrome's Console showed two CSP errors whose source is `about:srcdoc`: an inline style blocked by `style-src 'self'` and an inline script blocked by `script-src 'self' 'wasm-unsafe-eval'`.
+
+**Finding: not from Gemba Lens code. No change to the CSP.**
+- `public/` (HTML, JS, CSS) has no `iframe`, no `srcdoc`, no inline `<script>`/`<style>`, no `style="..."` attribute, no `setAttribute('style')`, no `innerHTML`/`insertAdjacentHTML`, no `document.write`, no `eval`/`new Function` (the vendored OpenCV only runs inside the worker, which has its own CSP per D7). The only style writes are CSSOM `element.style.width = ...` in `ui/charts.js` and `ui/report.js`, which CSP does not block.
+- Loading every page in a clean Chromium with no extensions: one frame only (the page), 0 iframes in the DOM, 0 `securitypolicyviolation` events, 0 console errors.
+- The 21 Playwright tests fail on any console error (`tests/e2e/fixtures.mjs`) and cover every flow (5S Snap, Spaghetti, camera, report, settings, help pages); all 21 pass with no CSP errors.
+
+**Likely cause:** a browser extension (password managers, translators, grammar checkers and ad blockers often inject `about:srcdoc` iframes). A `srcdoc` frame inherits the page's CSP, so the extension's inline code is blocked, and the error is harmless to the app. **To confirm:** open the site in an Incognito window with extensions off (or a clean Chrome profile); the errors should be gone. Our strict page CSP stays as it is (D7).
+
 ## Sources
 [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) · [Netlify headers](https://docs.netlify.com/manage/routing/headers/) · [OpenCV.js 4.13.0](https://docs.opencv.org/4.13.0/d5/d10/tutorial_js_root.html)
