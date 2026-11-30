@@ -99,6 +99,22 @@ for p in sorted((ROOT / '.claude/agents').glob('*.md')):
             problems.append(f'{p}: orchestrator must have the Agent tool')
     elif has_agent and not blocked:
         problems.append(f'{p}: experts must not spawn agents (add Agent to disallowedTools)')
+# --- brains: model must be opus/sonnet/haiku and match docs/agent-brains.md
+brains = {}
+for line in (ROOT / 'docs/agent-brains.md').read_text(encoding='utf-8').splitlines():
+    m = re.match(r'\| `([\w-]+)` \(.*?\) \| \*\*(\w+)\*\* \| `(\w+)` \|', line)
+    if m:
+        brains[m.group(1)] = (m.group(2), m.group(3))
+for name, fm in agents.items():
+    model = fm.get('model')
+    if model not in ('opus', 'sonnet', 'haiku'):
+        problems.append(f'{name}: model must be opus, sonnet or haiku (got {model!r})')
+    if name not in brains:
+        problems.append(f'{name}: missing from docs/agent-brains.md')
+    elif brains[name][1] != model:
+        problems.append(f'{name}: model {model} differs from docs/agent-brains.md ({brains[name][1]})')
+    elif f"Your name is **{brains[name][0]}**" not in (ROOT / '.claude/agents' / f'{name}.md').read_text(encoding='utf-8'):
+        problems.append(f'{name}: agent file does not state its name {brains[name][0]!r}')
 for a in set(ABBR.values()) - set(agents):
     problems.append(f'agent missing: {a}')
 

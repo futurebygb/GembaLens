@@ -35,6 +35,8 @@ These docs are the shared context for the agent team that will build the app. Ea
 | 06 | [IndexedDB data model, versions, transactions, storage limits](06-indexeddb-data-model.md) | persistence, migrations, export/import |
 | 07 | [Netlify deployment, MIME/caching headers, webcam on HTTPS](07-netlify-deployment-and-webcam.md) | deploy config, `_headers`, camera access |
 | 08 | [Why it hangs and how to fix it in Chrome DevTools](08-troubleshooting-hangs-devtools.md) | error handling, Diagnostics page, user help text |
+| — | [Expert roster and skills matrix](expert-roster.md) | team structure |
+| — | [Agent brains: models, names, personalities](agent-brains.md) | choosing or changing an agent's model |
 
 ## Key findings (the things most likely to bite)
 

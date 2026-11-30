@@ -6,22 +6,22 @@ Gemba Lens is a Lean workplace toolkit that runs **100% in the browser**: **5S S
 D1 static site on Netlify: no servers, functions, API keys or third-party runtime requests · D2 OpenCV.js runs as WebAssembly in a classic Web Worker, never on the main thread · D3 IndexedDB holds the work-area library · D4 the **prebuilt** OpenCV.js split into `opencv.js` + `opencv.wasm` under `public/vendor/opencv/<version>/` (no emsdk build) · D5 the spaghetti backdrop is a blank feet grid · D6 two-point calibration in v1.
 
 ## The team
-This repository is built by a team of 12 project subagents (`.claude/agents/`), each preloaded with its skills (`.claude/skills/`) through the `skills:` field. Roles, one-line jobs and the skills matrix are in [`docs/expert-roster.md`](docs/expert-roster.md).
+This repository is built by a team of 12 project subagents (`.claude/agents/`), each preloaded with its skills (`.claude/skills/`) through the `skills:` field. Roles, one-line jobs and the skills matrix are in [`docs/expert-roster.md`](docs/expert-roster.md). Each agent's model (opus / sonnet / haiku), first name and personality are in [`docs/agent-brains.md`](docs/agent-brains.md).
 
-| Agent | Role |
-|---|---|
-| `orchestrator` | Runs the team: plans, dispatches experts, routes handoffs, gates, signs off |
-| `meta-agent` | Builds and maintains the agents and skills themselves |
-| `opencvjs-expert` | All computer vision (5S Snap and Spaghetti pipelines) |
-| `wasm-expert` | OpenCV vendoring/loader, Web Worker + RPC, Wasm memory, performance |
-| `indexeddb-expert` | On-device library: schema, migrations, transactions, export/import |
-| `lean-ci-expert` | 5S, spaghetti diagrams, 8 wastes, kaizen metrics, honest claims |
-| `ui-designer-apple-liquid-glass` (Sable) | Visual design: Liquid Glass tokens and components |
-| `ux-designer-apple-hig` (Wren) | Flows, interactions, accessibility, copy (Apple HIG) |
-| `frontend-web-engineer` | App shell, screens, Canvas editors, media capture, service worker |
-| `qa-test-engineer` | Tests, CV fixtures and accuracy, leak/perf soaks, runbook checks |
-| `netlify-release-engineer` | Netlify config and headers, CI, deploy, rollback |
-| `privacy-security-reviewer` | Privacy and security audits, release go/no-go |
+| Agent | Name | Model | Role |
+|---|---|---|---|
+| `orchestrator` | Mira | opus | Runs the team: plans, dispatches experts, routes handoffs, gates, signs off |
+| `meta-agent` | Quill | sonnet | Builds and maintains the agents and skills themselves |
+| `opencvjs-expert` | Otto | opus | All computer vision (5S Snap and Spaghetti pipelines) |
+| `wasm-expert` | Tess | opus | OpenCV vendoring/loader, Web Worker + RPC, Wasm memory, performance |
+| `indexeddb-expert` | Dana | sonnet | On-device library: schema, migrations, transactions, export/import |
+| `lean-ci-expert` | Kai | sonnet | 5S, spaghetti diagrams, 8 wastes, kaizen metrics, honest claims |
+| `ui-designer-apple-liquid-glass` | Sable | sonnet | Visual design: Liquid Glass tokens and components |
+| `ux-designer-apple-hig` | Wren | sonnet | Flows, interactions, accessibility, copy (Apple HIG) |
+| `frontend-web-engineer` | Rio | sonnet | App shell, screens, Canvas editors, media capture, service worker |
+| `qa-test-engineer` | Vera | sonnet | Tests, CV fixtures and accuracy, leak/perf soaks, runbook checks |
+| `netlify-release-engineer` | Bo | haiku | Netlify config and headers, CI, deploy, rollback |
+| `privacy-security-reviewer` | Juno | sonnet | Privacy and security audits, release go/no-go |
 
 ## Agent knowledge
 Each agent has `knowledge/<agent-name>/docs/` (notes from official documentation, with source links) and `knowledge/<agent-name>/examples/` (small verified examples). Every agent file says: **read your whole knowledge folder before answering, and prefer it over memory.** Index and verification results: [`knowledge/README.md`](knowledge/README.md). Run the examples with `OPENCV_DIR=<split opencv> node tools/run-knowledge-examples.cjs`.
