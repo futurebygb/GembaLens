@@ -47,7 +47,7 @@ Application panel → **Storage** (called **Clear storage** in older Chrome vers
 - **Sources → Threads:** shows the main thread and `cv-worker.js`. Pause the worker to see if it's stuck in a loop.
 - **Memory panel:** select the **worker** in the JS VM instance selector and take heap snapshots before and after a video session. Steadily growing `ArrayBuffer`/Wasm memory between snapshots means a Mat leak (#4) or a frame queue (#5).
 - **Performance panel:** long tasks on the main thread mean work belongs in the worker (#3).
-- **Network panel:** confirms `opencv_js.wasm` loads with status 200/304, `application/wasm`, and from the disk/memory cache on reload. It also confirms **no third-party requests** (the privacy claim).
+- **Network panel:** confirms `opencv.wasm` loads with status 200/304, `application/wasm`, and from the disk/memory cache on reload. It also confirms **no third-party requests** (the privacy claim).
 - **Application → Service workers:** "Update on reload" and "Unregister" when debugging stale code.
 
 ## 3. In-app safety nets to build (so users rarely need DevTools)

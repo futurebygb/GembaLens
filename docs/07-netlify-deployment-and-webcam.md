@@ -9,11 +9,11 @@ Netlify's build troubleshooting docs: **"Files over 10 MB in size are not well-s
 | Artifact | Size | Netlify-safe? |
 |----------|------|---------------|
 | Prebuilt single-file `opencv.js` (measured, 4.12 build) | **10,872,779 bytes** | ❌ Over 10 MB. It may deploy, but it is officially unsupported. |
-| Same build split: `opencv_js.wasm` | **7,985,650 bytes** | ✅ |
-| Same build split: `opencv.js` glue | ~225 KB | ✅ |
+| Same build split (D4): `opencv.wasm` | **7,985,650 bytes** | ✅ |
+| Same build split (D4): `opencv.js` glue | 225,217 bytes | ✅ |
 | Custom build without `dnn` / `objdetect` / `photo` | Smaller still (measure after building) | ✅✅ |
 
-**Decision: ship a `--disable_single_file` build, ideally with the trimmed whitelist** (doc 02 §2.2), committed to the repo under a **versioned path**: `/vendor/opencv/4.13.0/opencv.js` + `/vendor/opencv/4.13.0/opencv_js.wasm`.
+**Decision D4: ship the prebuilt build split into two files** (doc 02 §2.4), committed to the repo under a **versioned path**: `/vendor/opencv/4.13.0/opencv.js` + `/vendor/opencv/4.13.0/opencv.wasm`. (A custom trimmed emsdk build was considered and not chosen.)
 
 Rejected alternatives:
 - Hot-linking `https://docs.opencv.org/4.13.0/opencv.js`: that is a documentation host, not a CDN with an SLA. It adds a third-party runtime dependency and weakens the "runs from our static site" claim.
@@ -84,9 +84,9 @@ A small **service worker** that precaches the app shell plus the versioned OpenC
 
 ## 4. Deploy checklist
 
-- [ ] `public/vendor/opencv/4.13.0/opencv.js` and `opencv_js.wasm`, each < 10 MB, committed
+- [ ] `public/vendor/opencv/4.13.0/opencv.js` and `opencv.wasm`, each < 10 MB, committed
 - [ ] `public/_headers` present in the **publish** dir (not the repo root, unless the root is the publish dir)
-- [ ] After deploy: `curl -sI https://<site>/vendor/opencv/4.13.0/opencv_js.wasm` shows `content-type: application/wasm`, `cache-control: …immutable`, and `content-encoding: br` or `gzip` when requested with `Accept-Encoding`
+- [ ] After deploy: `curl -sI https://<site>/vendor/opencv/4.13.0/opencv.wasm` shows `content-type: application/wasm`, `cache-control: …immutable`, and `content-encoding: br` or `gzip` when requested with `Accept-Encoding`
 - [ ] Chrome DevTools → Network: the Wasm is served from the cache on reload. Console: no "wasm streaming compile failed" warning
 - [ ] Webcam works on the HTTPS deploy URL on desktop Chrome, Android Chrome, and iOS Safari
 - [ ] Lighthouse/DevTools: no requests to third-party origins (privacy claim)

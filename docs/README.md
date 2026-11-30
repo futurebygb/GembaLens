@@ -1,5 +1,22 @@
 # Gemba Lens: Research Docs (Index)
 
+## ✅ Project decisions (binding, recorded 2026-11-30)
+
+These decisions override any conflicting recommendation in the docs below.
+
+| # | Decision | Notes / supersedes |
+|---|----------|--------------------|
+| D1 | **Browser-only, static site on Netlify.** No servers, no serverless functions, no API keys, no third-party runtime requests. | — |
+| D2 | **OpenCV.js does all computer vision.** It runs as **WebAssembly inside a (classic) Web Worker**. The main thread never runs OpenCV. | Docs 02, 05 |
+| D3 | **IndexedDB holds the work-area library** (work areas, standards and zones, audits, paths, reports). | Doc 06 |
+| D4 | **Ship the *prebuilt* OpenCV.js, split into `opencv.js` + `opencv.wasm`.** No custom emsdk build. The split files are committed under a versioned vendor path: `public/vendor/opencv/<version>/opencv.js` and `opencv.wasm`. | **Supersedes** the "custom trimmed build" recommendation in doc 02 §2 and doc 07 §1. Recipe and verification: doc 02 §2.4. |
+| D5 | **Spaghetti backdrop = blank grid scaled in feet.** No photo backdrop. | Resolves doc 04 §7. |
+| D6 | **Calibration = two-point (v1).** The 4-point floor homography is deferred to a later version. | Doc 04 §6 |
+
+D4 was verified on 2026-11-30. Splitting the prebuilt 4.12 build gives `opencv.js` (225,217 B) + `opencv.wasm` (7,985,650 B, under Netlify's 10 MB guidance). The pair loads and initializes in a Chromium Web Worker in ~360 ms (local server), with `opencv.wasm` served as `application/wasm`. ORB, MOG2, CLAHE, `findHomography` and `matFromImageData` are all present.
+
+**Team:** see [`expert-roster.md`](expert-roster.md) for the agent roster and the skills matrix.
+
 **Gemba Lens** is a Lean workplace toolkit that runs **100% in the browser**: OpenCV.js (OpenCV compiled to WebAssembly) for computer vision, IndexedDB for storage, and Netlify as a static host. There is no server and no uploads.
 
 - **Tool A, 5S Snap:** standard photo + named zones → audit photos aligned (ORB + homography, manual 4-corner fallback) → lighting-normalized diff → each zone **OK / missing / out of place** → 5S Snap score.
@@ -24,7 +41,7 @@ These docs are the shared context for the agent team that will build the app. Ea
 1. **Every function in the brief exists in OpenCV.js 4.13.0.** This was verified against `platforms/js/opencv_js.config.py` at the `4.13.0` tag: `cvtColor`, `createCLAHE`/`CLAHE`, `GaussianBlur`, `ORB`, `BFMatcher` + `knnMatch`, `findHomography`, `warpPerspective`, `getPerspectiveTransform`, `absdiff`, `threshold`, `morphologyEx`, `findContours`, `moments`, `BackgroundSubtractorMOG2`, plus `matchTemplate`, `applyColorMap`, and `findTransformECC`. Not available: `estimateAffinePartial2D` and the generic `Tracker` API. (Doc 02)
 2. **`cv.imread` / `cv.imshow` / `cv.VideoCapture` need the DOM, so they can't be used in a Web Worker.** Use `ImageBitmap` → `OffscreenCanvas` → `ImageData` → `cv.matFromImageData` instead. (Docs 02, 04, 05)
 3. **`await cv` can hang forever.** In 4.x builds, `cv` is a non-Promise *thenable* whose `then` returns itself. Use the provided loader, which never resolves a promise with the module. (Doc 02 §3)
-4. **The prebuilt `opencv.js` is ~10.9 MB (measured), over Netlify's "files over 10 MB are not well-supported" limit.** Ship a `--disable_single_file` build (Wasm ≈ 8.0 MB, ≈ 2.5 MB gzipped), ideally trimmed to core/imgproc/video/features2d/calib3d, under a versioned path with `Cache-Control: immutable` and `Content-Type: application/wasm`. (Docs 02, 07)
+4. **The prebuilt `opencv.js` is ~10.9 MB (measured), over Netlify's "files over 10 MB are not well-supported" limit.** Per D4, split the prebuilt file into `opencv.js` (~225 KB) + `opencv.wasm` (≈ 8.0 MB, ≈ 2.5 MB gzipped), served from a versioned path with `Cache-Control: immutable` and `Content-Type: application/wasm`. (Docs 02 §2.4, 07)
 5. **Every `cv.Mat` must be `.delete()`d.** The Wasm heap starts at 128 MiB and is capped at 1 GiB. One leaked 640×480 RGBA Mat per frame at 10 fps hits the cap in ~85 s. Pre-allocate per session, and use `try/finally` or a scope helper. (Doc 05)
 6. **All OpenCV runs in a classic Web Worker** with RPC timeouts. `worker.terminate()` is the universal recovery path, because it also frees the whole Wasm heap. (Docs 05, 08)
 7. **IndexedDB:** images go in a separate `images` store, and every record is indexed by `[workAreaId, createdAt]`. Never `await` non-IDB work inside a transaction. Always handle `versionchange` and `blocked`. Request `navigator.storage.persist()`. Provide Export/Import (Safari can wipe data after 7 days without interaction). (Doc 06)
@@ -33,10 +50,10 @@ These docs are the shared context for the agent team that will build the app. Ea
 
 ## Open decisions for the team
 
-- Trimmed custom OpenCV build (smaller, needs emsdk once) vs. a split prebuilt build (simpler). Recommendation: **trimmed custom build, committed to the repo.**
-- Spaghetti backdrop: blank feet grid (default), 5S standard photo, or opt-in MOG2 background image.
-- Default thresholds (`T_ok`, `T_match`, min contour area, MOG2 history/varThreshold) are starting values. Collect a small test set of real audits and clips to tune them.
-- Two-point calibration (v1) vs. 4-point floor homography (v2) for non-overhead cameras.
+- ~~Custom build vs. split prebuilt build~~ → **Decided D4: split prebuilt.**
+- ~~Spaghetti backdrop~~ → **Decided D5: blank feet grid.**
+- ~~Two-point vs. 4-point calibration~~ → **Decided D6: two-point for v1.**
+- *Still open:* default thresholds (`T_ok`, `T_match`, min contour area, MOG2 history/varThreshold) are starting values. Collect a small test set of real audits and clips to tune them.
 
 ## Primary sources consulted
 

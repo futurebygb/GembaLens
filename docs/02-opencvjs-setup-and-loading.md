@@ -34,11 +34,14 @@ Not in the whitelist (do **not** plan on them): `estimateAffinePartial2D`, and t
 
 ## 2. Which build to ship
 
+> **Decision D4 (README):** ship the **prebuilt** build **split** into `opencv.js` + `opencv.wasm`, using the recipe in §2.4. Sections 2.2–2.3 (custom emsdk build) are kept for reference only and are **not** the chosen path.
+
 | Option | What you get | Verdict |
 |--------|-------------|---------|
 | **Prebuilt `opencv.js` from docs.opencv.org/4.13.0/opencv.js** or the release `opencv-4.13.0-docs.zip` | Single file: JS glue plus WASM embedded as **base64**. | Works, but it is **over Netlify's 10 MB guidance** (see below). |
 | **npm `@techstark/opencv-js`** (community repackaging; latest `5.0.0-release.1`, 4.x line up to `4.12.0-release.1`) | Same single-file build, with TypeScript types. | Fine for local dev. Same size problem. |
-| **Custom build** with `build_js.py --disable_single_file --config <our whitelist>` | `opencv.js` (small glue) + `opencv_js.wasm` (binary). Only the modules we need. | **Recommended for production.** |
+| **Prebuilt, split by us** (§2.4) | `opencv.js` (225 KB glue) + `opencv.wasm` (7.99 MB). Identical code to the prebuilt build. | **✅ Chosen (D4).** |
+| Custom build with `build_js.py --disable_single_file --config <our whitelist>` | `opencv.js` + `opencv_js.wasm`, only the modules we need. | Not chosen (needs an emsdk toolchain). |
 
 ### 2.1 Measured sizes (prebuilt single-file build)
 
@@ -54,7 +57,7 @@ I downloaded `@techstark/opencv-js@4.12.0-release.1` (a 4.13 binary could not be
 | `.wasm` gzip -9 | 2,456,902 | |
 | Runtime heap (from the build) | 128 MiB initial (`TOTAL_MEMORY=128MB`), grows to max **1 GiB** (`WASM_MEM_MAX=1GB`, `ALLOW_MEMORY_GROWTH=1`) | Leaks eventually hit the 1 GiB ceiling, see doc 05. |
 
-### 2.2 Custom build commands (from the official "Build OpenCV.js" tutorial and `build_js.py` at 4.13.0)
+### 2.2 (Reference only, not chosen) Custom build commands (from the official "Build OpenCV.js" tutorial and `build_js.py` at 4.13.0)
 
 ```bash
 # Inside an activated emsdk environment (Docker image emscripten/emsdk is easiest)
@@ -71,7 +74,32 @@ emcmake python ./opencv/platforms/js/build_js.py build_js \
 - `--config`: "Specify configuration file with own list of exported into JS functions." Start from the upstream `opencv_js.config.py` and drop `dnn`, `objdetect`, and `photo` from `makeWhiteList([...])`. Keep `core`, `imgproc`, `video`, `features2d`, and `calib3d`.
 - The docs note that Embind requires C++17 or later since Emscripten 4.0.20, hence the `CMAKE_CXX_STANDARD=17` option.
 - `--simd` and `--threads` exist, but the docs call SIMD "experimental." Threads need `SharedArrayBuffer`, which requires cross-origin isolation headers (COOP/COEP). **Recommendation: ship the plain WASM build first.** Treat SIMD as an optional later optimization behind `wasm-feature-detect`. The official `--build_loader` option generates a `loader.js` that picks wasm/simd/threads builds automatically.
-- **Commit the built artifacts** (`/public/vendor/opencv/4.13.0/opencv.js` + `opencv_js.wasm`) so the Netlify deploy stays a pure static upload with no build step.
+- (Custom path only.) Commit the built artifacts so the Netlify deploy stays a pure static upload.
+
+### 2.4 ✅ Chosen: split the prebuilt single-file build (D4)
+
+The prebuilt glue contains `var wasmBinaryFile="data:application/octet-stream;base64,…"` followed by `if(!isDataURI(wasmBinaryFile)){wasmBinaryFile=locateFile(wasmBinaryFile)}`. If the data URI is replaced with a file name, Emscripten resolves it **relative to the script's own URL** (`scriptDirectory`; in a worker that is the script's location) and fetches it, with streaming compilation when the MIME type is `application/wasm`.
+
+One-off script (commit it as `tools/split-opencv.py`, run it whenever the vendored OpenCV version changes):
+```python
+#!/usr/bin/env python3
+# usage: python3 -I tools/split-opencv.py opencv.js public/vendor/opencv/<version>/
+import re, base64, sys, pathlib, hashlib
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+s = src.read_bytes()
+m = re.search(rb'var wasmBinaryFile="(data:application/octet-stream;base64,([A-Za-z0-9+/=]+))"', s)
+if not m: sys.exit('embedded wasm not found: build layout changed, inspect the file')
+wasm = base64.b64decode(m.group(2)); assert wasm[:4] == b'\0asm', 'not a wasm binary'
+(out / 'opencv.wasm').write_bytes(wasm)
+(out / 'opencv.js').write_bytes(s[:m.start(1)] + b'opencv.wasm' + s[m.end(1):])
+for f in ('opencv.js', 'opencv.wasm'):
+    b = (out / f).read_bytes(); print(f, len(b), 'bytes sha256', hashlib.sha256(b).hexdigest())
+```
+
+Rules:
+- Source: the official `opencv.js` from the OpenCV release (`opencv-<version>-docs.zip`, or `https://docs.opencv.org/<version>/opencv.js`). Record its version and SHA-256 in `public/vendor/opencv/<version>/SOURCE.md`. Use the **same version** for docs and code. 4.13.0 is the target. If its file layout differs from the 4.12 build tested here, the script exits instead of writing a broken pair.
+- Keep `opencv.js` and `opencv.wasm` **in the same folder**. The worker loads them with `importScripts('/vendor/opencv/<version>/opencv.js')`.
+- **Verified 2026-11-30** (4.12 prebuilt): the split pair initialized in a Chromium dedicated worker in ~360 ms. Network showed `opencv.wasm` → 200 `application/wasm`. `cv.ORB`, `cv.BackgroundSubtractorMOG2`, `cv.CLAHE`, `cv.findHomography` and `cv.matFromImageData` were all available. Node.js cannot load the split pair from a file path (its `fetch` rejects file paths), so test in a browser (Playwright) rather than Node.
 
 ## 3. Loading opencv.js and knowing when it is ready
 
@@ -136,7 +164,7 @@ waitForOpenCV().then(({ cv: m }) => { cv = m; postMessage({ type: 'ready', versi
                .catch((e) => postMessage({ type: 'fatal', message: String(e) }));
 ```
 
-- With `--disable_single_file`, the glue looks for `opencv_js.wasm` **next to the script URL**. In a worker, `locateFile` can be supplied if the path differs. Keep the two files in the same folder.
+- With the split build (D4), the glue looks for `opencv.wasm` **next to the script URL**. In a worker, `locateFile` can be supplied if the path differs. Keep the two files in the same folder.
 - Show a determinate UI state: "Downloading OpenCV (≈2.5–3.5 MB compressed)…" → "Initializing…" → "Ready." Surface the timeout as an error with a "Reload" button. Never show an endless spinner.
 
 ## 4. Core API patterns the team will use everywhere
