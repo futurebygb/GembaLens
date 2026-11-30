@@ -1,0 +1,14 @@
+{
+  "csp-without-wasm": {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'"
+  },
+  "csp-with-wasm": {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'self'"
+  },
+  "camera-denied": {
+    "Permissions-Policy": "camera=()"
+  },
+  "camera-self": {
+    "Permissions-Policy": "camera=(self), microphone=(), geolocation=()"
+  }
+}

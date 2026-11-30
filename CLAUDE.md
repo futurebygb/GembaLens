@@ -23,6 +23,9 @@ This repository is built by a team of 12 project subagents (`.claude/agents/`), 
 | `netlify-release-engineer` | Netlify config and headers, CI, deploy, rollback |
 | `privacy-security-reviewer` | Privacy and security audits, release go/no-go |
 
+## Agent knowledge
+Each agent has `knowledge/<agent-name>/docs/` (notes from official documentation, with source links) and `knowledge/<agent-name>/examples/` (small verified examples). Every agent file says: **read your whole knowledge folder before answering, and prefer it over memory.** Index and verification results: [`knowledge/README.md`](knowledge/README.md). Run the examples with `OPENCV_DIR=<split opencv> node tools/run-knowledge-examples.cjs`.
+
 ## How the team works
 - **The orchestrator runs the team.** For any multi-step Gemba Lens work, hand the request to the `orchestrator` subagent, or start a session as it with `claude --agent orchestrator`. When it runs as the main session agent, its `Agent(...)` allowlist limits it to the 11 experts. Its skills are preloaded only when it runs as a subagent; as the main session it loads them with the Skill tool (its prompt says so). Experts always run as subagents, so their skills are preloaded.
 - **The orchestrator runs experts in parallel.** Tasks with no dependency on each other, and with no files in common, are dispatched at the same time (several Agent calls in one message). Only truly dependent tasks run in sequence. Typical waves are listed in the `project-orchestration` skill.
@@ -35,4 +38,4 @@ This repository is built by a team of 12 project subagents (`.claude/agents/`), 
 - Every `cv.Mat` and OpenCV object is `.delete()`d. Per-frame loops allocate nothing (docs/05).
 - Never store or transmit video frames or faces. No `MediaRecorder`. Stop camera tracks when done.
 - Keep every deployed file under 10 MB (Netlify guidance).
-- After changing agents or skills, run `python3 tools/validate-team.py` and `claude plugin validate .claude/agents`.
+- After changing agents or skills, run `python3 tools/validate-team.py` and `claude plugin validate .claude/agents`. After changing knowledge examples, run `tools/run-knowledge-examples.cjs`.

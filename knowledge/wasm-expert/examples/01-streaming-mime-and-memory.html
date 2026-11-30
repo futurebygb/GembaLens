@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wasm: streaming instantiation, MIME type, memory growth</title>
+<pre id="out">running…</pre>
+<script type="module">
+// add.wasm (53 bytes, hand-assembled, see README in this folder) exports add(i32,i32)->i32
+// and a memory "mem" (min 1 page, max 4 pages).
+const results = {};
+try {
+  // 1) Correct server: application/wasm → instantiateStreaming works (compiles while downloading).
+  const res = await fetch('add.wasm');
+  results.contentType = res.headers.get('content-type');
+  const { instance } = await WebAssembly.instantiateStreaming(res);
+  results.add_2_3 = instance.exports.add(2, 3);
+
+  // 2) Wrong MIME (application/octet-stream): MDN says the promise "rejects with a TypeError".
+  const wrongUrl = '/__octet' + new URL('add.wasm', location.href).pathname;
+  try { await WebAssembly.instantiateStreaming(fetch(wrongUrl)); results.wrongMime = 'unexpectedly worked'; }
+  catch (e) { results.wrongMime = e.name; }
+  // …and the fallback Emscripten also uses: download fully, then instantiate from bytes.
+  const bytes = await (await fetch(wrongUrl)).arrayBuffer();
+  results.fallback_add_40_2 = (await WebAssembly.instantiate(bytes)).instance.exports.add(40, 2);
+
+  // 3) Memory growth detaches the old ArrayBuffer (why cached mat.data views go stale).
+  const mem = instance.exports.mem;
+  const view = new Uint8Array(mem.buffer);
+  results.pagesBefore = mem.buffer.byteLength / 65536;
+  mem.grow(1);
+  results.pagesAfter = mem.buffer.byteLength / 65536;
+  results.oldViewLengthAfterGrow = view.length;        // 0 → detached
+  try { mem.grow(10); results.growPastMax = 'unexpectedly worked'; } catch (e) { results.growPastMax = e.name; } // max is 4 pages
+
+  const ok = results.contentType === 'application/wasm' && results.add_2_3 === 5 && results.wrongMime === 'TypeError'
+    && results.fallback_add_40_2 === 42 && results.pagesAfter === 2 && results.oldViewLengthAfterGrow === 0 && results.growPastMax === 'RangeError';
+  window.__result = { ok, details: results };
+} catch (e) { window.__result = { ok: false, details: String(e) }; }
+document.getElementById('out').textContent = JSON.stringify(window.__result, null, 2);
+</script>

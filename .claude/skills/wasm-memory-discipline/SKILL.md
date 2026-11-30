@@ -21,4 +21,4 @@ metadata:
 - Wrap work in `withScope(t => …)` (track + delete in `finally`), and return plain numbers/arrays, never Mats.
 - Never hold `mat.data` across calls that may allocate (heap growth detaches views). Copy out with `.slice()`.
 - Leak math: one leaked 640×480 RGBA Mat at 10 fps hits 1 GiB in ~85 s. Wasm memory never shrinks, so recover with `worker.terminate()`.
-- Dev tripwire: log heap size every N frames, and fail if it grows after warm-up.
+- Dev tripwire: `cv.HEAP8.length` must be identical after warm-up and after N frames (proven flat in knowledge/opencvjs-expert/examples/02; a leaky loop grew ~896 MB). JS-heap tools (`requestGC`, `JSHeapUsedSize`) do **not** see Wasm leaks.

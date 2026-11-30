@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Worker RPC with timeouts, transfer, and restart</title>
+<pre id="out">running…</pre>
+<script type="module">
+// Main-thread RPC client: ids, per-request timeouts, terminate-and-restart on hang/crash.
+class CvWorkerClient {
+  constructor(url) { this.url = url; this.next = 1; this.pending = new Map(); this.restarts = 0; this.#spawn(); }
+  #spawn() {
+    this.w = new Worker(this.url);                                    // classic worker (importScripts inside)
+    this.w.onmessage = ({ data }) => { const p = this.pending.get(data.id); if (!p) return;
+      clearTimeout(p.timer); this.pending.delete(data.id); data.ok ? p.resolve(data.result) : p.reject(new Error(data.error)); };
+    const failAll = (why) => { for (const [, p] of this.pending) { clearTimeout(p.timer); p.reject(new Error(why)); } this.pending.clear(); };
+    this.w.onerror = (e) => failAll('worker error: ' + e.message);
+    this.w.onmessageerror = () => failAll('messageerror');
+  }
+  restart() { this.w.terminate(); this.restarts++; for (const [, p] of this.pending) { clearTimeout(p.timer); p.reject(new Error('restarted')); } this.pending.clear(); this.#spawn(); }
+  call(type, payload, transfer = [], timeoutMs = 10000) {
+    const id = this.next++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending.delete(id); this.restart(); reject(new Error(`timeout: ${type}`)); }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      this.w.postMessage({ id, type, payload }, transfer);
+    });
+  }
+}
+
+const r = {};
+try {
+  const client = new CvWorkerClient('02-worker-rpc-recovery.worker.js');
+
+  // 1) The thenable trap on a FRESH worker: `await self.cv` spins forever (Module.then keeps
+  //    calling back with Module, itself a thenable). The worker never answers → RPC timeout →
+  //    automatic terminate + respawn. Recovery works even though the worker thread is stuck.
+  const t0 = performance.now();
+  try { await client.call('naive-await-cv', null, [], 5000); r.naiveAwaitFreshWorker = 'settled?!'; }
+  catch (e) { r.naiveAwaitFreshWorker = e.message; r.hangDetectedAfterMs = Math.round(performance.now() - t0); }
+  r.restarts = client.restarts;
+
+  // 2) The respawned worker initializes with the thenable-safe loader…
+  r.init = await client.call('init', null, [], 30000);
+  // …and because the loader deleted cv.then, the same naive await now settles (the fix, proven).
+  r.naiveAwaitAfterSafeLoader = await client.call('naive-await-cv', null, [], 5000);
+
+  // 3) Transfer an ImageBitmap (zero-copy). After transfer the sender's bitmap is detached (width 0).
+  const c = new OffscreenCanvas(64, 48); const g = c.getContext('2d'); g.fillStyle = 'rgb(100,100,100)'; g.fillRect(0, 0, 64, 48);
+  const bmp = await createImageBitmap(c);
+  r.mean = await client.call('mean', { bitmap: bmp }, [bmp]);
+  r.bitmapWidthAfterTransfer = bmp.width;
+
+  const ok = r.naiveAwaitFreshWorker === 'timeout: naive-await-cv' && r.restarts === 1 && r.init.hasMat &&
+             String(r.naiveAwaitAfterSafeLoader).startsWith('settled') && r.mean.meanGray === 100 && r.bitmapWidthAfterTransfer === 0;
+  window.__result = { ok, details: r };
+} catch (e) { window.__result = { ok: false, details: { error: String(e), partial: r } }; }
+document.getElementById('out').textContent = JSON.stringify(window.__result, null, 2);
+</script>

@@ -15,7 +15,7 @@ These decisions override any conflicting recommendation in the docs below.
 
 D4 was verified on 2026-11-30. Splitting the prebuilt 4.12 build gives `opencv.js` (225,217 B) + `opencv.wasm` (7,985,650 B, under Netlify's 10 MB guidance). The pair loads and initializes in a Chromium Web Worker in ~360 ms (local server), with `opencv.wasm` served as `application/wasm`. ORB, MOG2, CLAHE, `findHomography` and `matFromImageData` are all present.
 
-**Team:** see [`expert-roster.md`](expert-roster.md) for the agent roster and the skills matrix. The agents are implemented as Claude Code project subagents in `.claude/agents/` and skills in `.claude/skills/` (see [`CLAUDE.md`](../CLAUDE.md)). Validate with `python3 tools/validate-team.py`.
+**Team:** see [`expert-roster.md`](expert-roster.md) for the agent roster and the skills matrix. The agents are implemented as Claude Code project subagents in `.claude/agents/` and skills in `.claude/skills/` (see [`CLAUDE.md`](../CLAUDE.md)). Validate with `python3 tools/validate-team.py`. Each agent's own reference notes and verified examples are in [`knowledge/`](../knowledge/README.md).
 
 **Gemba Lens** is a Lean workplace toolkit that runs **100% in the browser**: OpenCV.js (OpenCV compiled to WebAssembly) for computer vision, IndexedDB for storage, and Netlify as a static host. There is no server and no uploads.
 

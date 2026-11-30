@@ -14,7 +14,7 @@ metadata:
 
 # Change detection and zone classification (docs/03 §5–7)
 
-Pipeline: GaussianBlur 5×5 both → `absdiff` → threshold (Otsu with a floor of ~20, or fixed 25–40) → AND `valid` → MORPH_OPEN 5×5 ellipse → MORPH_CLOSE → `findContours(RETR_EXTERNAL)`, keep area > 0.1% of the image.
+Pipeline: GaussianBlur 5×5 both → `absdiff` → threshold: Otsu **clamped to [25, 40]** (`thr = min(max(otsu, 25), 40)`; one large change elsewhere can push Otsu to ~72 and hide a missing tool, proven in knowledge/opencvjs-expert/examples/01) → AND `valid` → MORPH_OPEN 5×5 ellipse → MORPH_CLOSE → `findContours(RETR_EXTERNAL)`, keep area > 0.1% of the image.
 
 Per zone (mask via `fillPoly` / rect ROI):
 1. `changeRatio = countNonZero(bin ∧ zone) / countNonZero(zone ∧ valid)`.

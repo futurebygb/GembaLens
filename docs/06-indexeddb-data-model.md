@@ -31,25 +31,29 @@ Design principles:
 | `reports` | `id` | `by_area_date` (`[workAreaId, createdAt]`) | `{ id, workAreaId, createdAt, title, before: { auditId, pathId }, after: { auditId, pathId }, metrics: { scoreBefore, scoreAfter, distBeforeFt, distAfterFt, deltaFt, deltaPct, cyclesPerDay?, milesPerYear? }, notes }`. **Metrics are snapshotted**, so a report stays valid if a source audit is later deleted. |
 | `settings` | `key` | — | `{ key: 'thresholds'\|'lastWorkAreaId'\|'persistRequested', value }` |
 
-### 2.1 Open + upgrade code (version-switch pattern)
+### 2.1 Open + upgrade code (one migration per version)
 
 ```js
+const MIGRATIONS = {
+  1(db, tx) {
+    db.createObjectStore('workAreas', { keyPath: 'id' }).createIndex('by_name', 'name');
+    db.createObjectStore('images', { keyPath: 'id' }).createIndex('by_owner', 'ownerId');
+    for (const name of ['standards', 'audits', 'paths', 'reports'])
+      db.createObjectStore(name, { keyPath: 'id' }).createIndex('by_area_date', ['workAreaId', 'createdAt']);
+    tx.objectStore('audits').createIndex('by_standard', 'standardId');
+    db.createObjectStore('settings', { keyPath: 'key' });
+  },
+  // 2(db, tx) { /* next migration */ },
+};
+
 export function openDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('gembalens', 1);
     req.onupgradeneeded = (e) => {
-      const db = req.result, tx = req.transaction;
-      switch (e.oldVersion) {           // fall through: each case migrates one step
-        case 0: {
-          db.createObjectStore('workAreas', { keyPath: 'id' }).createIndex('by_name', 'name');
-          db.createObjectStore('images', { keyPath: 'id' }).createIndex('by_owner', 'ownerId');
-          for (const name of ['standards', 'audits', 'paths', 'reports'])
-            db.createObjectStore(name, { keyPath: 'id' }).createIndex('by_area_date', ['workAreaId', 'createdAt']);
-          tx.objectStore('audits').createIndex('by_standard', 'standardId');
-          db.createObjectStore('settings', { keyPath: 'key' });
-        }
-        // case 1: { /* v2 migration goes here, using tx (the versionchange transaction) */ }
-      }
+      const db = req.result, tx = req.transaction;              // the versionchange transaction
+      // Run exactly the steps in (oldVersion, newVersion]. Avoid a fall-through
+      // `switch (oldVersion)`: it also runs later steps when an older build opens the DB.
+      for (let v = e.oldVersion + 1; v <= e.newVersion; v++) MIGRATIONS[v](db, tx);
     };
     req.onblocked = () => {
       // another tab still has an older version open

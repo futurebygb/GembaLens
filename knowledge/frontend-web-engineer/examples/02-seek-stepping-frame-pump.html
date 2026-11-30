@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Deterministic seek-stepping frame pump (uploaded video)</title>
+<pre id="out">running…</pre>
+<script type="module">
+// TEST FIXTURE ONLY: record a 2 s clip of a white square moving left→right (x = 20 + 100·t px).
+// Gemba Lens itself never uses MediaRecorder (privacy rule); here it just fabricates an "upload".
+async function makeClip() {
+  const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240;
+  const g = canvas.getContext('2d');
+  const stream = canvas.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+  const chunks = []; rec.ondataavailable = (e) => chunks.push(e.data);
+  const t0 = performance.now(); rec.start();
+  await new Promise((done) => (function draw() {
+    const t = (performance.now() - t0) / 1000;
+    g.fillStyle = '#000'; g.fillRect(0, 0, 320, 240); g.fillStyle = '#fff'; g.fillRect(20 + 100 * t, 100, 30, 30);
+    if (t < 2.1) requestAnimationFrame(draw); else done();
+  })());
+  rec.stop(); await new Promise((r) => (rec.onstop = r));
+  return new Blob(chunks, { type: 'video/webm' });
+}
+
+// The pump: seek → wait 'seeked' → grab a downscaled ImageBitmap → hand it to the consumer and
+// AWAIT it (back-pressure) → next timestamp. Results don't depend on machine speed.
+async function seekStep(video, sampleFps, consume, signal) {
+  // MediaRecorder WebM often reports duration=Infinity until you seek far past the end.
+  if (!Number.isFinite(video.duration)) { video.currentTime = 1e9; await new Promise((r) => video.addEventListener('durationchange', r, { once: true })); }
+  const n = Math.floor(video.duration * sampleFps);
+  for (let i = 0; i < n; i++) {
+    if (signal?.aborted) break;
+    const t = i / sampleFps;
+    video.currentTime = t;
+    await new Promise((r) => video.addEventListener('seeked', r, { once: true }));
+    const bmp = await createImageBitmap(video, { resizeWidth: 160, resizeHeight: 120 });   // working resolution
+    await consume({ t, bmp });                                                             // e.g. rpc.call('track:frame', …, [bmp])
+  }
+  return n;
+}
+
+try {
+  const blob = await makeClip();
+  const video = document.createElement('video'); video.muted = true; video.src = URL.createObjectURL(blob);
+  await new Promise((r) => (video.onloadedmetadata = r));
+  // Stand-in for the CV worker: find the square's x in the 160×120 frame (slow consumer → proves back-pressure).
+  const probe = new OffscreenCanvas(160, 120), pg = probe.getContext('2d', { willReadFrequently: true });
+  const samples = []; let inFlight = 0, maxInFlight = 0;
+  const n = await seekStep(video, 10, async ({ t, bmp }) => {
+    inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+    pg.drawImage(bmp, 0, 0); bmp.close();
+    const row = pg.getImageData(0, 57, 160, 1).data; let first = -1;
+    for (let x = 0; x < 160; x++) if (row[x * 4] > 128) { first = x; break; }
+    await new Promise((r) => setTimeout(r, 5));          // simulated processing time
+    samples.push({ t, x: first * 2 });                   // back to 320-px coordinates
+    inFlight--;
+  });
+  URL.revokeObjectURL(video.src);
+  const xs = samples.map((s) => s.x);
+  const monotonic = xs.every((x, i) => i === 0 || x >= xs[i - 1] - 4);  // small codec/timestamp jitter allowed
+  const ok = n >= 18 && n <= 22 && maxInFlight === 1 && monotonic && xs[0] < 60 && xs.at(-1) > 180;
+  window.__result = { ok, details: { durationS: +video.duration.toFixed(2), framesSampled: n, maxInFlight, firstX: xs[0], lastX: xs.at(-1), xs } };
+} catch (e) { window.__result = { ok: false, details: String(e) }; }
+document.getElementById('out').textContent = JSON.stringify(window.__result, null, 2);
+</script>

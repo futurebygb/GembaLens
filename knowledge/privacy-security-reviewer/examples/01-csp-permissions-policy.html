@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CSP wasm-unsafe-eval and Permissions-Policy camera, proven in a browser</title>
+<pre id="out">running…</pre>
+<script src="01-csp-permissions-policy.child.js" data-child-only></script>
+<script>
+  // Parent mode (no ?variant): load the same page under each header variant in an iframe.
+  // (Under a CSP variant this inline script is blocked; only the external child script runs.)
+  if (!new URLSearchParams(location.search).get('variant')) {
+    const variants = ['csp-without-wasm', 'csp-with-wasm', 'camera-denied', 'camera-self'];
+    const results = {};
+    addEventListener('message', (e) => {
+      if (e.data?.from !== 'child' || !e.data.out.variant) return;
+      results[e.data.out.variant] = e.data.out;
+      if (Object.keys(results).length === variants.length) {
+        const r = results;
+        const ok = r['csp-without-wasm'].wasm === 'CompileError' && r['csp-with-wasm'].wasm.startsWith('ok')
+          && r['camera-denied'].camera === 'NotAllowedError' && r['camera-self'].camera === 'granted'
+          && r['camera-self'].cameraReleased === true && Object.values(r).every((x) => x.isSecureContext);
+        window.__result = { ok, details: r };
+        document.getElementById('out').textContent = JSON.stringify(window.__result, null, 2);
+      }
+    });
+    for (const v of variants) {
+      const f = document.createElement('iframe');
+      f.allow = 'camera';                                   // the parent delegates; the child's own header decides
+      f.src = location.pathname + '?variant=' + v;
+      document.body.append(f);
+    }
+  }
+</script>

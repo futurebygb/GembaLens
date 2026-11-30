@@ -1,0 +1,8 @@
+# Example netlify.toml for Gemba Lens (static, no build step, no functions).
+[build]
+  publish = "public"
+  command = ""
+
+# Deploy previews (pull requests) inherit [build]; nothing to override for a static site.
+[context.deploy-preview]
+  publish = "public"

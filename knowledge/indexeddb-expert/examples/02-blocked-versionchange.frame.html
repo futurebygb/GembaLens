@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>"Other tab" for example 02</title>
+<script>
+// Plays the role of an older Gemba Lens tab. ?polite=1 → it closes on versionchange (correct);
+// otherwise it ignores versionchange (the bug) and only closes when told to (user closes the tab).
+const polite = new URLSearchParams(location.search).get('polite') === '1';
+const version = Number(new URLSearchParams(location.search).get('v'));
+const req = indexedDB.open('gl-example-02', version);
+req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv'); };
+req.onsuccess = () => {
+  const db = req.result;
+  if (polite) db.onversionchange = (e) => { db.close(); parent.postMessage({ from: 'frame', event: `versionchange ${e.oldVersion}→${e.newVersion}, closed` }, '*'); };
+  addEventListener('message', (e) => { if (e.data === 'close-now') { db.close(); parent.postMessage({ from: 'frame', event: 'closed by user' }, '*'); } });
+  parent.postMessage({ from: 'frame', event: `open v${db.version}` }, '*');
+};
+</script>

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>5S Snap pipeline example (runs in a worker)</title>
+<pre id="out">running…</pre>
+<script>
+  // Main thread only starts the worker and shows the result: no OpenCV here (D2).
+  const w = new Worker('01-5s-align-and-diff.worker.js');
+  w.onmessage = (e) => { document.getElementById('out').textContent = JSON.stringify(e.data, null, 2); window.__result = e.data; w.terminate(); };
+  w.onerror = (e) => { window.__result = { ok: false, details: e.message }; };
+  w.postMessage('run');
+</script>

@@ -17,7 +17,7 @@ metadata:
 - `netlify.toml`: `[build] publish = "public"`, `command = ""` (no build). Deploy previews per PR.
 - Files over 10 MB are not well supported (they may fail the whole deploy). Our largest file is `opencv.wasm` ≈ 8 MB.
 - `public/_headers`:
-  - `/vendor/opencv/*` → `Cache-Control: public, max-age=31536000, immutable`. `/vendor/opencv/*.wasm` → `Content-Type: application/wasm`.
+  - `/vendor/opencv/*` → `Cache-Control: public, max-age=31536000, immutable`. `/vendor/opencv/<version>/opencv.wasm` (explicit path, since `*` matches "inside of a path segment") → `Content-Type: application/wasm`.
   - App files (explicit paths, so `Cache-Control` doesn't collide): `public, max-age=0, must-revalidate` (Netlify's default).
   - `/*` security: `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, CSP with `script-src 'self' 'wasm-unsafe-eval'` and `connect-src 'self'` (see `web-security`).
 - Netlify compresses automatically (gzip/Brotli). Don't pre-compress.

@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IndexedDB: blocked upgrade vs. versionchange handling</title>
+<pre id="out">running…</pre>
+<script type="module">
+const DB = 'gl-example-02';
+const events = [];
+addEventListener('message', (e) => { if (e.data?.from === 'frame') events.push('frame: ' + e.data.event); });
+const waitFor = (pred, ms = 5000) => new Promise((res, rej) => { const t0 = Date.now(); (function poll() { if (pred()) return res(); if (Date.now() - t0 > ms) return rej(new Error('timeout')); setTimeout(poll, 20); })(); });
+function loadFrame(qs) { const f = document.createElement('iframe'); f.src = '02-blocked-versionchange.frame.html?' + qs; document.body.append(f); return f; }
+function openUpgrade(version) {               // the "new tab": opens a higher version
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, version);
+    req.onupgradeneeded = () => events.push(`main: upgradeneeded →v${version}`);
+    req.onblocked = (e) => { events.push(`main: blocked (${e.oldVersion}→${e.newVersion})`); resolve({ req, blocked: true }); };
+    req.onsuccess = () => { events.push(`main: success v${req.result.version}`); req.result.close(); resolve({ req, blocked: false }); };
+    req.onerror = () => reject(req.error);
+  });
+}
+try {
+  await new Promise((r) => { const d = indexedDB.deleteDatabase(DB); d.onsuccess = d.onerror = r; });
+
+  // Case A: other tab IGNORES versionchange → our upgrade is blocked until that tab closes.
+  const rude = loadFrame('v=1&polite=0');
+  await waitFor(() => events.includes('frame: open v1'));
+  const a = await openUpgrade(2);
+  const blockedA = a.blocked;
+  rude.contentWindow.postMessage('close-now', '*');           // user finally closes the old tab
+  await waitFor(() => events.includes('main: success v2'));
+
+  // Case B: other tab handles versionchange by closing → upgrade proceeds without being blocked.
+  const polite = loadFrame('v=2&polite=1');
+  await waitFor(() => events.includes('frame: open v2'));
+  const b = await openUpgrade(3);
+  await waitFor(() => events.includes('main: success v3'));
+
+  const ok = blockedA === true && b.blocked === false && events.some((e) => e.startsWith('frame: versionchange 2→3'));
+  window.__result = { ok, details: { blockedWhenOtherTabIgnoresVersionchange: blockedA, blockedWhenOtherTabCloses: b.blocked, events } };
+} catch (e) { window.__result = { ok: false, details: { error: String(e), events } }; }
+document.getElementById('out').textContent = JSON.stringify(window.__result, null, 2);
+</script>

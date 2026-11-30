@@ -33,7 +33,7 @@ By default Netlify sends `Cache-Control: public, max-age=0, must-revalidate` (wi
   Cache-Control: public, max-age=31536000, immutable
   Cross-Origin-Resource-Policy: same-origin
 
-/vendor/opencv/*.wasm
+/vendor/opencv/4.13.0/opencv.wasm
   Content-Type: application/wasm
 
 # App shell: always revalidate so new deploys show up
@@ -45,6 +45,7 @@ By default Netlify sends `Cache-Control: public, max-age=0, must-revalidate` (wi
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'
 ```
 Notes:
+- **Use an explicit file path for the Wasm MIME rule.** Netlify documents `*` as matching "inside of a path segment", so don't rely on `/vendor/opencv/*.wasm` matching a nested version folder. Verify with `curl -I`. `knowledge/netlify-release-engineer/examples/01-headers-lint.mjs` checks the effective headers.
 - **`application/wasm` matters.** `WebAssembly.instantiateStreaming()` (which Emscripten uses for compile-while-downloading) requires the response's `Content-Type` to be `application/wasm`. With a wrong type, Emscripten logs a warning and falls back to download-then-compile, which is slower but still works. Setting it explicitly removes the dependence on Netlify's MIME table.
 - **CSP:** compiling Wasm under a CSP needs `'wasm-unsafe-eval'` in `script-src`. Test the CSP in Chrome, Firefox, and Safari before launch. If a browser rejects it, start with `Content-Security-Policy-Report-Only`.
 - **Ordering caution:** a request can match multiple rules (`/*` and `/vendor/opencv/*`). Netlify concatenates matching values for the same header, so make sure `/*` doesn't also add a conflicting `Cache-Control` to vendor files. The safer layout is to keep app files under explicit paths (`/index.html`, `/js/*`, `/css/*`) instead of `/*` for `Cache-Control`. **Verify with `curl -I` after the first deploy.**

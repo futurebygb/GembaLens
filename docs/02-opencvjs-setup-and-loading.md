@@ -90,15 +90,27 @@ s = src.read_bytes()
 m = re.search(rb'var wasmBinaryFile="(data:application/octet-stream;base64,([A-Za-z0-9+/=]+))"', s)
 if not m: sys.exit('embedded wasm not found: build layout changed, inspect the file')
 wasm = base64.b64decode(m.group(2)); assert wasm[:4] == b'\0asm', 'not a wasm binary'
+js = s[:m.start(1)] + b'opencv.wasm' + s[m.end(1):]
+# In a Web Worker the glue resolves the wasm relative to the *worker script* URL
+# (scriptDirectory = self.location.href), not relative to opencv.js, and this UMD build
+# ignores a global Module.locateFile. Let callers set self.OPENCV_WASM_URL instead.
+hook = b'if(!isDataURI(wasmBinaryFile)){wasmBinaryFile=locateFile(wasmBinaryFile)}'
+if js.count(hook) != 1: sys.exit('locateFile hook not found exactly once: build layout changed')
+js = js.replace(hook, b'if(!isDataURI(wasmBinaryFile)){wasmBinaryFile=(typeof self!=="undefined"&&self.OPENCV_WASM_URL)||locateFile(wasmBinaryFile)}')
 (out / 'opencv.wasm').write_bytes(wasm)
-(out / 'opencv.js').write_bytes(s[:m.start(1)] + b'opencv.wasm' + s[m.end(1):])
+(out / 'opencv.js').write_bytes(js)
 for f in ('opencv.js', 'opencv.wasm'):
     b = (out / f).read_bytes(); print(f, len(b), 'bytes sha256', hashlib.sha256(b).hexdigest())
 ```
 
 Rules:
 - Source: the official `opencv.js` from the OpenCV release (`opencv-<version>-docs.zip`, or `https://docs.opencv.org/<version>/opencv.js`). Record its version and SHA-256 in `public/vendor/opencv/<version>/SOURCE.md`. Use the **same version** for docs and code. 4.13.0 is the target. If its file layout differs from the 4.12 build tested here, the script exits instead of writing a broken pair.
-- Keep `opencv.js` and `opencv.wasm` **in the same folder**. The worker loads them with `importScripts('/vendor/opencv/<version>/opencv.js')`.
+- Keep `opencv.js` and `opencv.wasm` in the same versioned folder. **In the worker, set the wasm URL explicitly before loading:**
+  ```js
+  self.OPENCV_WASM_URL = '/vendor/opencv/4.13.0/opencv.wasm';
+  importScripts('/vendor/opencv/4.13.0/opencv.js');
+  ```
+  Without it, a worker in another folder (e.g. `/js/worker/`) requests `/js/worker/opencv.wasm`, gets a 404, and initialization fails with "BufferSource argument is empty". This was found by running `knowledge/opencvjs-expert/examples/01-*` (2026-11-30).
 - **Verified 2026-11-30** (4.12 prebuilt): the split pair initialized in a Chromium dedicated worker in ~360 ms. Network showed `opencv.wasm` → 200 `application/wasm`. `cv.ORB`, `cv.BackgroundSubtractorMOG2`, `cv.CLAHE`, `cv.findHomography` and `cv.matFromImageData` were all available. Node.js cannot load the split pair from a file path (its `fetch` rejects file paths), so test in a browser (Playwright) rather than Node.
 
 ## 3. Loading opencv.js and knowing when it is ready
@@ -164,7 +176,7 @@ waitForOpenCV().then(({ cv: m }) => { cv = m; postMessage({ type: 'ready', versi
                .catch((e) => postMessage({ type: 'fatal', message: String(e) }));
 ```
 
-- With the split build (D4), the glue looks for `opencv.wasm` **next to the script URL**. In a worker, `locateFile` can be supplied if the path differs. Keep the two files in the same folder.
+- With the split build (D4), the main-thread glue looks for `opencv.wasm` next to `opencv.js`, but **inside a worker it looks next to the worker script**. Always set `self.OPENCV_WASM_URL` (see §2.4). In a worker, `locateFile` can be supplied if the path differs. Keep the two files in the same folder.
 - Show a determinate UI state: "Downloading OpenCV (≈2.5–3.5 MB compressed)…" → "Initializing…" → "Ready." Surface the timeout as an error with a "Reload" button. Never show an endless spinner.
 
 ## 4. Core API patterns the team will use everywhere

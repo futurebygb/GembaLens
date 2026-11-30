@@ -1,0 +1,44 @@
+/* Gemba Lens design tokens (example). Liquid Glass is for CONTROLS/NAVIGATION only, never content. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --label: rgb(20 20 22);            --label-secondary: rgb(60 60 67 / 0.85);
+  --bg: rgb(242 242 247);            --tint: rgb(0 102 204);
+  --tint-fill: rgb(0 102 204);       /* background of prominent buttons (white text on it) */
+  --glass-fill: rgb(255 255 255 / 0.72);     /* "regular" variant: legibility first */
+  --glass-border: rgb(255 255 255 / 0.55);
+  --glass-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  --glass-blur: 20px;  --glass-saturate: 1.6;
+  --glass-solid: rgb(246 246 248);           /* reduced-transparency / no backdrop-filter fallback */
+  /* Status: color + icon + text, never color alone (HIG) */
+  --ok-bg: rgb(226 245 232);       --ok-fg: rgb(20 100 45);
+  --missing-bg: rgb(253 228 228);  --missing-fg: rgb(160 20 30);
+  --misplaced-bg: rgb(255 240 214); --misplaced-fg: rgb(130 70 0);
+  --radius-control: 14px; --radius-sheet: 22px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --text-body: 17px; --text-footnote: 13px; --text-headline: 17px;   /* HIG iOS default 17 pt, min 11 pt */
+  --target-min: 44px;                                                 /* HIG iOS default control size */
+  --motion-fast: 200ms; --motion-std: 300ms; --ease-spring: cubic-bezier(.2,.8,.2,1);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --label: rgb(245 245 247);         --label-secondary: rgb(235 235 245 / 0.8);
+  --bg: rgb(0 0 0);                  --tint: rgb(64 156 255);   /* tint for text/links on dark */
+  --tint-fill: rgb(0 98 204);        /* NOT the bright tint: white on rgb(64 156 255) is only 2.83:1 */
+  --glass-fill: rgb(30 30 32 / 0.74);
+  --glass-border: rgb(255 255 255 / 0.14);
+  --glass-solid: rgb(36 36 38);
+  --ok-bg: rgb(18 56 32);          --ok-fg: rgb(150 230 170);
+  --missing-bg: rgb(70 18 22);     --missing-fg: rgb(255 170 170);
+  --misplaced-bg: rgb(70 44 8);    --misplaced-fg: rgb(255 205 130);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; } }
+
+.glass {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--glass-solid); } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation: none !important; } }
