@@ -179,7 +179,7 @@ export async function renderSpaghetti(root, { id }) {
     if (raw.length < 5) { stage.append(errorCard('No movement was found. Check that the camera stayed still and that someone walked through the area.')); return; }
     const c = self.GLPathMath.cleanPath(raw, { ftPerPx: cal.ftPerPx });
     const rec = { workAreaId: id, source, sampleFps: SAMPLE_FPS, frameSize: { w, h: hh }, calibration: cal, points: c.points,
-      stats: { distanceFt: c.distanceFt, rawDistanceFt: c.rawDistanceFt, durationS: c.durationS, gaps: c.gaps, pointsKept: c.pointsKept, pointsRejected: c.pointsRejected, frames: end.frames },
+      stats: { distanceFt: c.distanceFt, rawDistanceFt: c.rawDistanceFt, durationS: c.durationS, gaps: c.gaps, pointsKept: c.pointsKept, pointsRejected: c.pointsRejected, framesSampled: end.frames },
       heatmap: end.heatmap, sample: isSample };
     const chart = h('canvas', { class: 'chart', role: 'img', 'aria-label': `Walking path on a grid in feet. Distance ${c.distanceFt.toFixed(1)} feet.` });
     const picker = labelPicker('path-label', defaultLabel);

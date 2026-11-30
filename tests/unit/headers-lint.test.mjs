@@ -18,7 +18,10 @@ test('AC-NET-01 opencv.wasm is application/wasm and immutable for a year', () =>
 
 test('AC-NET-02 app shell revalidates and no path gets two Cache-Control values', () => {
   for (const u of [...DOCS, '/js/app.js', '/js/worker/cv-worker.js', '/css/app.css']) assert.equal(H(u)['cache-control'], 'public, max-age=0, must-revalidate', u);
-  for (const u of ['/vendor/opencv/4.13.0/opencv.wasm', '/samples/5s-standard.jpg', '/favicon.svg']) assert.ok(!String(H(u)['cache-control'] || '').includes(','), u);
+  // Netlify concatenates repeated headers with ',', so each value must be exactly one of the intended policies.
+  const allowed = [undefined, 'public, max-age=31536000, immutable', 'public, max-age=0, must-revalidate', 'public, max-age=3600'];
+  for (const u of ['/vendor/opencv/4.13.0/opencv.wasm', '/samples/5s-standard.jpg', '/samples/walk-overhead.webm', '/favicon.svg', '/js/ui/dom.js'])
+    assert.ok(allowed.includes(H(u)['cache-control']), `${u}: ${H(u)['cache-control']}`);
 });
 
 test('AC-NET-03 documents get a strict CSP: wasm-unsafe-eval yes, unsafe-eval / unsafe-inline no, connect-src self', () => {

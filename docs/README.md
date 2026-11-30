@@ -12,6 +12,7 @@ These decisions override any conflicting recommendation in the docs below.
 | D4 | **Ship the *prebuilt* OpenCV.js, split into `opencv.js` + `opencv.wasm`.** No custom emsdk build. The split files are committed under a versioned vendor path: `public/vendor/opencv/<version>/opencv.js` and `opencv.wasm`. | **Supersedes** the "custom trimmed build" recommendation in doc 02 §2 and doc 07 §1. Recipe and verification: doc 02 §2.4. |
 | D5 | **Spaghetti backdrop = blank grid scaled in feet.** No photo backdrop. | Resolves doc 04 §7. |
 | D6 | **Calibration = two-point (v1).** The 4-point floor homography is deferred to a later version. | Doc 04 §6 |
+| D7 | **CSP split (recorded 2026-11-30).** HTML documents get a strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, no `unsafe-eval`/`unsafe-inline`). Only the CV worker script (`/js/worker/cv-worker.js`) is served with its own CSP that adds `'unsafe-eval'`, because OpenCV.js 4.13.0's Embind builds functions with `new Function()` (measured: the worker fails with `EvalError` without it). The worker has no DOM and keeps `connect-src 'self'`. | Refines doc 07 §2.2 CSP and PRIV-07. Decided by orchestrator with privacy-security-reviewer + netlify-release-engineer. Test: `tests/unit/headers-lint.test.mjs` AC-NET-03/04. |
 
 D4 was verified on 2026-11-30. Splitting the prebuilt 4.12 build gives `opencv.js` (225,217 B) + `opencv.wasm` (7,985,650 B, under Netlify's 10 MB guidance). The pair loads and initializes in a Chromium Web Worker in ~360 ms (local server), with `opencv.wasm` served as `application/wasm`. ORB, MOG2, CLAHE, `findHomography` and `matFromImageData` are all present.
 
@@ -37,6 +38,11 @@ These docs are the shared context for the agent team that will build the app. Ea
 | 08 | [Why it hangs and how to fix it in Chrome DevTools](08-troubleshooting-hangs-devtools.md) | error handling, Diagnostics page, user help text |
 | — | [Expert roster and skills matrix](expert-roster.md) | team structure |
 | — | [Agent brains: models, names, personalities](agent-brains.md) | choosing or changing an agent's model |
+| — | [UX flows, screens and states](design/ux/flows.md) (Wren) | screens, states, copy, accessibility |
+| — | [Visual spec](design/visual/spec.md) (Sable) + `public/css/tokens.css` | styling |
+| — | [Lean wording, scoring and Kaizen metrics](lean/wording-and-metrics.md) (Kai) | UI wording, report rules |
+| — | [Privacy rules and release audit](privacy.md) (Juno) | release gates PRIV-01..08 |
+| — | [Hand-off log of the v1 build](handoff-log.md) (Mira) | who did what, and every hand-off |
 
 ## Key findings (the things most likely to bite)
 
@@ -55,7 +61,8 @@ These docs are the shared context for the agent team that will build the app. Ea
 - ~~Custom build vs. split prebuilt build~~ → **Decided D4: split prebuilt.**
 - ~~Spaghetti backdrop~~ → **Decided D5: blank feet grid.**
 - ~~Two-point vs. 4-point calibration~~ → **Decided D6: two-point for v1.**
-- *Still open:* default thresholds (`T_ok`, `T_match`, min contour area, MOG2 history/varThreshold) are starting values. Collect a small test set of real audits and clips to tune them.
+- **File ownership addition (2026-11-30):** `public/samples/**` (sample photos/videos + `samples.json` ground truth) and its generator `tests/fixtures/make-samples.py` are owned by qa-test-engineer.
+- *Still open:* default thresholds (`T_ok`, `T_match`, min contour area, MOG2 history/varThreshold) are starting values. v1 tuned them on synthetic samples only (5S: `tOk` 0.12, `tMatch` 0.6, Otsu clamped 25–45; tracking: MOG2 500/16, learning rate 0.002 after a 10-frame warm-up, smoothing 3, dead-band 0.25 ft). Collect a small test set of real audits and clips to tune them.
 
 ## Primary sources consulted
 

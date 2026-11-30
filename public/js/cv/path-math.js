@@ -16,7 +16,7 @@
    */
   function cleanPath(raw, o) {
     o = o || {};
-    var k = o.ftPerPx, maxSpeed = o.maxSpeedFtS || 10, maxGap = o.maxGapS || 1, win = o.smoothN || 5, dead = o.deadbandFt == null ? 0.25 : o.deadbandFt;
+    var k = o.ftPerPx, maxSpeed = o.maxSpeedFtS || 10, maxGap = o.maxGapS || 1, win = o.smoothN || 3, dead = o.deadbandFt == null ? 0.25 : o.deadbandFt;
     if (!(k > 0)) throw new Error('cleanPath needs ftPerPx');
     var rawDist = 0, i;
     for (i = 1; i < raw.length; i++) rawDist += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y) * k;

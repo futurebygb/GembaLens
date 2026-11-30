@@ -1,0 +1,154 @@
+# Hand-off log: Gemba Lens v1 build (2026-11-30)
+
+Owner: Mira (orchestrator). This log records the plan, every expert task, each HANDOFF and how it was routed, the peer reviews, and the decisions taken.
+
+## How this build was actually run (read first)
+The orchestrator session did **not** have the `Agent` tool available, so no expert subagents could be spawned. As instructed for that case, the orchestrator carried out each expert's task **in that expert's role**: it followed the expert's agent file, skills and `knowledge/` folder, and edited only the paths that expert owns. "Parallel" waves therefore ran one after another in a single session. The wave structure below is the dependency plan: tasks in the same wave had no dependency on each other and touched disjoint files. The peer reviews were role-based reviews by the same session, each backed by an automated check (tests listed per review), so their results are reproducible rather than opinions. A single model played every role; treat the reviews as a strong self-review, not as independent sign-off.
+
+## Plan (waves and dependencies)
+| Wave | Tasks (owner) | Depends on |
+|---|---|---|
+| 1 Design | W1 flows + states + copy (Wren) · S1 tokens + visual spec (Sable) · K1 Lean wording + metric rules (Kai) · J1 privacy rules (Juno) | D1–D6 |
+| 2 Foundations | T1 vendor OpenCV 4.13.0 split + loader + worker + RPC (Tess) · DB1 IndexedDB v1 + export/import + reset (Dana) · B1 netlify.toml + _headers + CI (Bo) · V1 samples + local server (Vera) | 1 (copy, rules) |
+| 3 Build L1/L2 engines | O1 5S engine, O2 tracking engine + path math (Otto) | T1 contract, V1 samples |
+| 3b Build screens | R1 app shell + 5S + library + settings, R2 spaghetti upload, R3 Kaizen Report + live camera (Rio) | T1, DB1, W1, S1, K1 |
+| 4 Test | V2 unit + Chromium e2e: 5S, spaghetti, memory soak, reload persistence, DB upgrade, camera, headers (Vera) | 3, 3b |
+| 5 Peer review | Kai (wording/metrics), Juno (privacy), Wren (a11y), Tess (Mat memory), Otto (frame pump), Bo (headers) | 4 |
+| 6 Release | README + deploy steps, push (Mira) · production deploy (user) | 5 |
+
+## Wave 1: Design
+**Wren (ux-designer-apple-hig)** → `docs/design/ux/flows.md`
+```
+HANDOFF
+status: DONE
+summary: IA (hash routes), flows for 5S Snap, Spaghetti (upload always offered; camera optional), Kaizen Report, Settings;
+  state inventory (loading OpenCV / working / done / error with a way forward); camera error copy; a11y rules.
+contracts: routes #/, #/area/:id[/standard|/audit|/spaghetti|/report], #/report/:id, #/settings; AC-UX-01/02, AC-CAM-01..04, AC-CAL-01
+needs:
+  - to: frontend-web-engineer  what: implement flows + states exactly  why: build
+  - to: qa-test-engineer  what: test AC-UX/CAM/CAL  why: acceptance
+```
+**Sable (ui-designer-apple-liquid-glass)** → `public/css/tokens.css`, `docs/design/visual/spec.md`
+```
+HANDOFF
+status: DONE
+summary: tokens (light/dark, glass for controls only, status color+icon+text, viridis-like heatmap, feet grid), component specs.
+needs: - to: frontend-web-engineer  what: build app.css from the spec  why: styling
+```
+**Kai (lean-ci-expert)** → `docs/lean/wording-and-metrics.md`
+```
+HANDOFF
+status: DONE
+summary: "5S Snap score" (never "5S score"), always with "k of n zones OK"; walking distance = motion waste, per clip;
+  score change in points; % change for distance; miles/yr only with user volumes; like-for-like warnings (standard, scale > 10%).
+needs: - to: frontend-web-engineer  what: use approved copy  why: honest claims
+       - to: qa-test-engineer  what: unit-test the metric rules  why: AC-KZ
+```
+**Juno (privacy-security-reviewer)** → `docs/privacy.md` (PRIV-01..08)
+```
+HANDOFF
+status: DONE
+summary: paths numbers-only; no third-party requests; no MediaRecorder; tracks stopped; camera only after user choice; no HTML sinks; strict headers; export has no video.
+needs: - to: indexeddb-expert  what: reject pixels in path records  why: PRIV-01
+       - to: netlify-release-engineer  what: CSP/Permissions-Policy/nosniff  why: PRIV-07
+       - to: qa-test-engineer  what: automate PRIV checks  why: release gate
+```
+Routing: all four `needs` lists were folded into the Wave 2/3b prompts (pasted contract text: routes, copy, PRIV rules, metric rules).
+
+## Wave 2: Foundations
+**Tess (wasm-expert)** → `tools/split-opencv.py`, `public/vendor/opencv/4.13.0/{opencv.js,opencv.wasm,SOURCE.md}`, `public/js/worker/{cv-loader.js,cv-worker.js,rpc-client.js,PROTOCOL.md}`
+```
+HANDOFF
+status: DONE
+summary: Official 4.13.0 opencv.js (from opencv-4.13.0-docs.zip, sha256 6336…aa0) split into 225,844 B glue + 8,053,876 B wasm.
+  Classic worker, thenable-safe loader, RPC with per-type timeouts and terminate+respawn. Init ≈150 ms locally.
+contracts: PROTOCOL.md (init, 5s:compare, track:start/frame/end/cancel, diag); engines must define self.GLFiveS / self.GLTrack.
+needs:
+  - to: opencvjs-expert  what: implement GLFiveS.compare and GLTrack.createSession to PROTOCOL.md  why: engines
+  - to: netlify-release-engineer  what: worker needs 'unsafe-eval' (Embind new Function) → per-path CSP  why: EvalError under strict CSP
+risks: found and fixed a self-inflicted bug: a top-level `var cv` in the worker overwrote the global set by opencv.js.
+```
+Routed: the CSP need became **decision D7** (Mira, with Juno and Bo): strict CSP on documents, `'unsafe-eval'` only in the worker's own CSP.
+
+**Dana (indexeddb-expert)** → `public/js/db/{db.js,portability.js,API.md}`
+```
+HANDOFF
+status: DONE
+summary: DB 'gembalens' v1 (workAreas, images, standards, audits, paths, reports, settings), one migration per version,
+  onblocked / onversionchange / VersionError / QuotaExceeded handled with typed DBError; cascade delete; persist() after first standard;
+  Export/Import JSON (images as data URLs, Float32Array tagged); resetAppData(); assertNoPixels guard on paths.
+contracts: API.md
+needs: - to: frontend-web-engineer  what: setDBHandlers → banners; Settings export/import/reset  why: UX states
+```
+**Bo (netlify-release-engineer)** → `netlify.toml`, `public/_headers`, `.github/workflows/ci.yml`
+```
+HANDOFF
+status: DONE (deploy itself not run: no Netlify credentials in this environment)
+summary: publish=public, no build; wasm application/wasm + immutable 1y on /vendor/opencv/*; revalidate on app files;
+  per-document strict CSP + worker CSP (D7); Permissions-Policy camera=(self); nosniff; no-referrer. CI: unit + Playwright + validate-team.
+needs: - to: qa-test-engineer  what: lint _headers as Netlify concatenates them  why: AC-NET
+```
+**Vera (qa-test-engineer)** → `tests/fixtures/make-samples.py`, `public/samples/*`, `tests/server/serve.mjs`
+```
+HANDOFF
+status: DONE
+summary: deterministic samples: 5S standard, audit (camera moved, warmer light, Wrench missing, Tape measure moved), audit-after (all home);
+  overhead clips before (70.96 ft true route) and after (22.98 ft), WebM/VP9 + MP4/H.264, samples.json ground truth.
+  Local server applies public/_headers and supports HTTP Range.
+risks: found that without Range support Chromium cannot seek <video> (first test run saw frozen frames).
+needs: - to: frontend-web-engineer  what: frame pump must keep <video> in the DOM, wait for loadeddata, and grab via canvas  why: verified in Chromium
+```
+
+## Wave 3: Engines (Otto, opencvjs-expert)
+→ `public/js/cv/{mat-scope.js,five-s.js,track.js,path-math.js}`
+```
+HANDOFF
+status: DONE
+summary: 5S: gray-world + CLAHE → ORB 3000 + knn ratio 0.75 → RANSAC H with sanity checks (inliers, convexity, area, det) → warp + valid mask
+  → absdiff, Otsu clamped 25–45 → morphology → per zone: changeRatio ≥ 0.12 → matchTemplate of the changed patch at half scale
+  → misplaced (≥ 0.6 and moved > 25%) else missing. Manual 4-point path. Sample: all 5 zones correct, offset (−40, 470) exact.
+  Tracking: preallocated session, MOG2 + shadow drop + open/close + nearest/largest blob, heatmap grid; path math: speed gate,
+  gap split, smoothing, dead-band.
+contracts: GLFiveS.compare(cv, {std, aud, zones, manual?}) → FiveSResult; GLTrack.createSession(cv, {width, height, opts}); GLPathMath.
+needs: - to: wasm-expert  what: route 5s:compare / track:* (done in PROTOCOL.md)  why: worker
+       - to: lean-ci-expert  what: confirm "k of n zones OK" + caveats  why: honesty
+```
+Later fix (from Vera's AC-SP-05 failure, routed back to Otto): MOG2's automatic learning rate absorbed a person who stopped for about 0.5 s early in a clip, which caused a 1.1 s gap and −9.9% distance on the after clip. Fix: auto rate during a 10-frame warm-up, then 0.002, plus a smoothing window of 3 (5 was cutting out-and-back turns). Result: before −1.5%, after −3.5%.
+
+## Wave 3b: Screens (Rio, frontend-web-engineer)
+→ `public/index.html`, `public/how-it-works.html`, `public/resources.html`, `public/css/app.css`, `public/js/app.js`, `public/js/ui/*`
+```
+HANDOFF
+status: DONE
+summary: hash router with per-view cleanup (stops the camera); Library, work area, standard + zone editor (drag + full keyboard/form),
+  audit + results + manual 4-corner fallback, Spaghetti upload/sample/camera + two-point calibration editor + live preview,
+  path + heatmap on feet grid, Kaizen Report builder/view/print, Settings (engine, storage, export/import, reset). No innerHTML.
+needs: - to: qa-test-engineer  what: e2e for every flow  why: gate
+       - to: ux-designer-apple-hig  what: review states and a11y  why: gate
+```
+
+## Wave 4: Test (Vera)
+→ `package.json`, `playwright.config.mjs`, `tests/unit/*`, `tests/e2e/*`
+First run: 26 unit + 21 e2e tests. Failures and where they were routed:
+| Failure | Root cause | Routed to | Fix |
+|---|---|---|---|
+| PRIV-01 unit | guard checked image-like keys only for object values (`thumbnail: 'x'` passed) | Dana | check the key first |
+| Save path did nothing (e2e) | the stricter guard rejected `stats.frames` | Rio | renamed to `framesSampled` |
+| AC-SP-05 after clip −9.9% | MOG2 auto learning rate | Otto | see Wave 3 |
+| AC-NET-02, AC-KZ-06, AC-UX-02, PRIV-04, AC-DB-02 | test bugs (comma in immutable header, rounding, race before photo load, hashchange race, report with no "after") | Vera | fixed tests |
+
+## Wave 5: Peer reviews
+| Reviewer | Reviewed | Method | Finding → fix |
+|---|---|---|---|
+| Kai | all UI copy + Kaizen math | grep for "5S score" without Snap; unit AC-KZ-01..05; e2e AC-KZ-06 | clean; scores in points, distance in ft with sign and % |
+| Juno | whole app | PRIV unit audit (no MediaRecorder, sinks, eval, third-party URLs, inline script/style); e2e network guard on every test; paths store inspected; camera tracks `ended`; export has no media | D7 accepted with the worker scoped; no other findings |
+| Wren | every screen, light + dark | axe-core WCAG 2.0/2.1/2.2 A+AA (AC-A11Y-01); keyboard zone + calibration tests; visual check | 1 serious: `role="note"` on a `<ul>` broke list semantics → Rio removed it. Zone labels overlapped neighbours → Rio clipped labels inside zones |
+| Tess | Otto's engines | read for every `new cv.*`/`get(i)`/`roi()`; memory soak AC-MEM-01; timeout recovery AC-WASM-02 | clean: per-frame path allocates only value types and deletes contour headers |
+| Otto | Rio's frame pump | sample-clip accuracy tests | frames grabbed via canvas and transferred; nothing stored |
+| Bo | headers | AC-NET-01..08 (unit lint + served headers) | clean |
+
+## Wave 6: Release
+README with run/test/deploy steps and this summary. Nothing ships without QA results and privacy go: **QA green, Juno: GO for deploy**, with the open risks listed in README §"Known limits". Production deploy and post-deploy `curl -I` checks are for the user (no Netlify credentials here).
+
+## Sources
+[Claude Code subagents](https://code.claude.com/docs/en/sub-agents) · [Netlify headers](https://docs.netlify.com/manage/routing/headers/) · [OpenCV.js 4.13.0](https://docs.opencv.org/4.13.0/d5/d10/tutorial_js_root.html)

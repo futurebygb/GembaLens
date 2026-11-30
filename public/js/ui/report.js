@@ -70,7 +70,7 @@ function bars(label, before, after, unit, change) {
 export function reportBody(r) {
   const m = r.metrics, n = r.notes || {};
   const out = h('article', { class: 'card report' }, h('h2', { class: 'report-title', text: r.title }), h('p', { class: 'card-meta', text: fmtDate(r.createdAt) }));
-  if (m.warnings.length) out.append(h('ul', { class: 'warnings', role: 'note' }, m.warnings.map((w) => h('li', { text: w }))));
+  if (m.warnings.length) out.append(h('ul', { class: 'warnings', 'aria-label': 'Comparison warnings' }, m.warnings.map((w) => h('li', { text: w }))));
   const table = h('table', { class: 'table' }, h('thead', {}, h('tr', {}, ['KPI', 'Before', 'After', 'Change'].map((t) => h('th', { scope: 'col', text: t })))));
   const tb = h('tbody'); table.append(tb);
   if (m.fiveS) {

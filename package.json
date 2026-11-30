@@ -8,11 +8,12 @@
   "scripts": {
     "start": "node tests/server/serve.mjs 4173",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "node --test tests/unit/",
+    "test:unit": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
     "samples": "python3 -I tests/fixtures/make-samples.py public/samples"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "axe-core": "^4.14.1"
   }
 }

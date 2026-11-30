@@ -7,6 +7,9 @@
     var W = cfg.width | 0, H = cfg.height | 0, o = cfg.opts || {};
     if (!(W > 0 && H > 0)) throw new Error('track: bad frame size');
     var warmup = o.warmupFrames == null ? 10 : o.warmupFrames;
+    // MOG2's automatic rate is 1/frameCount: early in a clip a person who stops for ~0.5 s would melt into the
+    // background. Learn fast during warm-up, then slowly (docs/04 section 3).
+    var learnRate = o.learningRate == null ? 0.002 : o.learningRate;
     var minArea = (o.minAreaFrac || 0.0008) * W * H;
     var maxJump = (o.maxJumpFrac || 0.25) * Math.max(W, H);
     var cols = o.heatCols || 64, rows = Math.max(8, Math.round(cols * H / W));
@@ -24,7 +27,7 @@
       frame.data.set(img.data);                          // one copy into the preallocated Mat
       cv.cvtColor(frame, gray, cv.COLOR_RGBA2GRAY);
       cv.GaussianBlur(gray, gray, new cv.Size(3, 3), 0);
-      mog2.apply(gray, fg);
+      mog2.apply(gray, fg, s.frameCount < warmup ? -1 : learnRate);
       cv.threshold(fg, fg, 200, 255, cv.THRESH_BINARY);  // shadows (127) dropped
       cv.morphologyEx(fg, fg, cv.MORPH_OPEN, k3);
       cv.morphologyEx(fg, fg, cv.MORPH_CLOSE, k7);

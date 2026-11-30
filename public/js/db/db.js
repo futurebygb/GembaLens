@@ -96,11 +96,11 @@ const PIXEL_KEYS = /^(image|images|frame|frames|video|blob|thumb|thumbnail|photo
 export function assertNoPixels(value, where = 'path') {
   const seen = new Set();
   (function walk(v, key) {
+    if (key && PIXEL_KEYS.test(key)) throw new DBError(`Privacy rule: ${where} may not have a "${key}" field.`, 'PRIVACY');
     if (v == null || typeof v !== 'object') { if (typeof v === 'string' && /^data:(image|video)\//.test(v)) throw new DBError(`Privacy rule: ${where}.${key} looks like an image or video.`, 'PRIVACY'); return; }
     if (seen.has(v)) return; seen.add(v);
     const tag = Object.prototype.toString.call(v);
     if (/Blob|File|ImageData|ImageBitmap|Canvas|VideoFrame|MediaStream/.test(tag)) throw new DBError(`Privacy rule: ${where}.${key} may not hold ${tag.slice(8, -1)}.`, 'PRIVACY');
-    if (key && PIXEL_KEYS.test(key)) throw new DBError(`Privacy rule: ${where} may not have a "${key}" field.`, 'PRIVACY');
     if (ArrayBuffer.isView(v)) { if (!(v instanceof Float32Array || v instanceof Float64Array)) throw new DBError(`Privacy rule: ${where}.${key} must be a Float32Array of numbers.`, 'PRIVACY'); return; }
     if (v instanceof ArrayBuffer) throw new DBError(`Privacy rule: ${where}.${key} may not hold raw buffers.`, 'PRIVACY');
     for (const k of Object.keys(v)) walk(v[k], k);

@@ -3,7 +3,10 @@
 Gemba Lens is a Lean workplace toolkit that runs **100% in the browser**: **5S Snap** (standard photo + zones → aligned audits → OK / missing / out-of-place → score), **Spaghetti Diagram** (overhead video/webcam → walking path + heatmap in feet; only path points are stored), and a **Kaizen Report** comparing before vs. after. Research and design context lives in [`docs/`](docs/README.md).
 
 ## Binding decisions (full table: `docs/README.md`)
-D1 static site on Netlify: no servers, functions, API keys or third-party runtime requests · D2 OpenCV.js runs as WebAssembly in a classic Web Worker, never on the main thread · D3 IndexedDB holds the work-area library · D4 the **prebuilt** OpenCV.js split into `opencv.js` + `opencv.wasm` under `public/vendor/opencv/<version>/` (no emsdk build) · D5 the spaghetti backdrop is a blank feet grid · D6 two-point calibration in v1.
+D1 static site on Netlify: no servers, functions, API keys or third-party runtime requests · D2 OpenCV.js runs as WebAssembly in a classic Web Worker, never on the main thread · D3 IndexedDB holds the work-area library · D4 the **prebuilt** OpenCV.js split into `opencv.js` + `opencv.wasm` under `public/vendor/opencv/<version>/` (no emsdk build) · D5 the spaghetti backdrop is a blank feet grid · D6 two-point calibration in v1 · D7 strict CSP on pages; only the CV worker's own CSP adds `'unsafe-eval'` (OpenCV.js Embind needs it).
+
+## Run, test, deploy
+`npm install` then `npm start` (http://localhost:4173, applies `public/_headers`) · `npm test` (unit + Chromium Playwright) · Netlify publishes `public/` with no build step (`netlify.toml`). Details: `README.md`.
 
 ## The team
 This repository is built by a team of 12 project subagents (`.claude/agents/`), each preloaded with its skills (`.claude/skills/`) through the `skills:` field. Roles, one-line jobs and the skills matrix are in [`docs/expert-roster.md`](docs/expert-roster.md). Each agent's model (opus / sonnet / haiku), first name and personality are in [`docs/agent-brains.md`](docs/agent-brains.md).
