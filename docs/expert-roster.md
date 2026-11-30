@@ -2,6 +2,8 @@
 
 > **Scope set by the project decisions (README D1–D6):** a browser-only static site on Netlify. OpenCV.js runs as WebAssembly in a Web Worker, and IndexedDB is the only data store. No servers, no API keys, no third-party runtime calls. The roster is therefore sized for a **browser-only** app. There is no backend, database-server, cloud-infra, or ML-training role (see §5).
 
+> **Implementation:** each agent is a Claude Code project subagent in `.claude/agents/<agent-id>.md`. Each skill S01–S37 is a project skill in `.claude/skills/<skill-name>/SKILL.md` (its `metadata.skill-id` gives the S-number). Agents preload their owned and shared skills via `skills:`. This document is the source of truth, and `tools/validate-team.py` checks the files against it.
+
 ## 1. Roster: 12 agents
 
 **Bold** = required by the project lead. The other four are the minimum extra roles a browser-only app of this kind needs to be designed, built, tested, and deployed.
