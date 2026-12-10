@@ -617,3 +617,13 @@ risks: Linux WebKit is not iOS Safari.
 ```
 Routing: CI (`.github/workflows/ci.yml`) installs only chromium, so the new iphone-webkit project would fail there.
 That file is Bo's (netlify-release-engineer); a one-line change, so Bo is dispatched (B1) even though not in the core five.
+
+**B1 Bo (netlify-release-engineer)** → `.github/workflows/ci.yml`
+```
+HANDOFF
+status: DONE
+summary: CI installs `chromium webkit`; test step renamed; timeout 20 -> 30 min (approved by Mira). _headers unchanged
+  (headers lint + file-size tests 8/8; largest file 8.05 MB).
+needs: README lines saying "Chromium only" are stale (routed to Rio with the README update).
+risks: first CI run is the first real check of the WebKit install on ubuntu-latest.
+```
