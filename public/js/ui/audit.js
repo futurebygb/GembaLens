@@ -18,8 +18,17 @@ function zoneTable(zones, results) {
   const byId = new Map(results.map((r) => [r.zoneId, r]));
   return h('table', { class: 'table' }, h('caption', { class: 'visually-hidden', text: 'Zone results' }),
     h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Zone' }), h('th', { scope: 'col', text: 'Status' }), h('th', { scope: 'col', text: 'Changed area' }))),
-    h('tbody', {}, zones.map((z) => { const r = byId.get(z.id); return h('tr', { 'data-zone-name': z.name, 'data-status': r ? r.status : '' }, h('th', { scope: 'row', text: z.name }), h('td', {}, r ? statusBadge(r.status) : '—'), h('td', { text: r ? `${Math.round(r.changeRatio * 100)}%` : '—' })); })));
+    h('tbody', {}, zones.map((z, i) => {
+      const r = byId.get(z.id);
+      const note = r && r.status === 'misplaced' && r.reason === 'color-mismatch' ? COLOR_MISMATCH_NOTE : null;
+      const noteId = `zr-${i}-${String(z.id).replace(/[^\w-]/g, '')}`;
+      return h('tr', { 'data-zone-name': z.name, 'data-status': r ? r.status : '' },
+        h('th', { scope: 'row', text: z.name, 'aria-describedby': note ? noteId : null }),
+        h('td', {}, r ? statusBadge(r.status) : '—', note ? h('p', { class: 'zone-reason footnote', id: noteId, 'data-reason': 'color-mismatch', text: note }) : null),
+        h('td', { text: r ? `${Math.round(r.changeRatio * 100)}%` : '—' }));
+    })));
 }
+const COLOR_MISMATCH_NOTE = "Something is here, but its color doesn't match the standard.";
 function methodNote(r) {
   return r.alignMethod === 'manual' ? 'Aligned by hand (4 landmarks).' : `Aligned automatically: ${r.inliers} of ${r.matches} matching points agreed.`;
 }

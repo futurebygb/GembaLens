@@ -319,3 +319,15 @@ risks: speed: runner wall-clock ~1.5 s/image incl. decode + overlay encode; ~550
 Routing: speed claim clarified (engine call ~0.55-0.6 s; runner 1.5 s includes overlay drawing). Eval truth question already
 decided (not edited; mismatch counted wrong and disclosed). Wave 3b dispatched in parallel on disjoint files:
 O2 Otto (five-s.js hardening, verdicts must be identical on tune) · T2 Tess (cv-worker.js CV_EXCEPTION) · R1 Rio (audit.js reason line).
+
+## Wave 3b: follow-ups from the reviews (parallel, disjoint files)
+**R1 Rio (frontend-web-engineer)** → `public/js/ui/audit.js`
+```
+HANDOFF
+status: DONE
+summary: Out of place rows with reason color-mismatch show "Something is here, but its color doesn't match the standard."
+  (textContent, linked by aria-describedby); arrow only drawn when offset is set; no "gone"/"empty" Missing copy existed.
+evidence: five-s, five-s-v2, mobile specs 16 passed; V2-02 UI test now "expected to fail, but passed" (as intended).
+needs: Vera (remove test.fail marker) · Dana (confirm audits store keeps `reason`).
+```
+Routing: Dana dispatched (D1, read-mostly review of public/js/db/**). Marker removal folded into Vera's V4 task.
