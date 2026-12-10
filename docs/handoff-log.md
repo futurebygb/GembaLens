@@ -505,3 +505,4 @@ risks: the 12 condition rows are checked by Kai/Rio against v1-vs-v2.json but no
   Kai's finding 7 (identical tools in two zones); maxAreaRatio for far-away photos; real-phone timing; a fresh test set
   before any further engine change; pin condition rows in a test; Quill: knowledge gaps (worker CSP, error details contract,
   held-out set rule).
+- Mira's gate run on 353a063: `npm run test:unit` 33/33 pass; `npx playwright test --trace off` 39 passed (AC-MEM-02: heap flat, ~551 ms per compare). Signed off; pushed to main.
