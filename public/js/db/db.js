@@ -18,7 +18,14 @@ export const MIGRATIONS = {
   },
 };
 
-export class DBError extends Error { constructor(message, code, cause) { super(message); this.name = 'DBError'; this.code = code; this.cause = cause; } }
+/** Typed error. `code`: QUOTA | STORAGE_UNAVAILABLE | VERSION | UNAVAILABLE | OPEN | ABORT | INVALID | IMPORT | PRIVACY | NOT_FOUND | DELETE,
+ *  or the real DOMException name for anything else. `domName` is always the real DOMException name when there was one. */
+export class DBError extends Error {
+  constructor(message, code, cause) {
+    super(message); this.name = 'DBError'; this.code = code; this.cause = cause;
+    this.domName = cause && cause.name && cause.name !== 'DBError' ? cause.name : null;
+  }
+}
 
 const noop = () => {};
 let handlers = { onBlocked: noop, onVersionChange: noop, onClose: noop };
@@ -56,12 +63,14 @@ export function openDB({ name = DB_NAME, version = DB_VERSION, migrations = MIGR
 export function setDBHandlers(h) { handlers = { ...handlers, ...h }; }
 
 export function getDB() {
+  const fl = testFlag();
+  if (fl && fl !== 'QuotaExceededError') return Promise.reject(unavailable({ name: fl }));
   if (!dbPromise) {
     dbPromise = openDB({
       onBlocked: (i) => handlers.onBlocked(i),
       onVersionChange: (i) => { dbPromise = null; handlers.onVersionChange(i); },
       onClose: () => { dbPromise = null; handlers.onClose(); },
-    }).catch((e) => { dbPromise = null; throw e; });
+    }).catch((e) => { dbPromise = null; throw (e instanceof DBError && e.code !== 'VERSION' && e.code !== 'STORAGE_UNAVAILABLE') ? unavailable(e.cause || e) : e; });
   }
   return dbPromise;
 }
@@ -69,16 +78,79 @@ export function getDB() {
 export function closeDB() { if (dbPromise) { const p = dbPromise; dbPromise = null; return p.then((db) => db.close(), noop); } return Promise.resolve(); }
 
 const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const detail = (e) => (e ? `${e.name || 'Error'}${e.message ? ': ' + e.message : ''}` : 'no error detail from the browser');
+/** Map any thrown DOMException / DBError to a DBError and log the real name (WebKit often leaves tx.error null). */
+export function mapError(e, what = 'Saving') {
+  if (e instanceof DBError) return e;
+  const name = (e && e.name) || 'AbortError';
+  console.error('[db]', name, e && e.message);
+  if (name === 'QuotaExceededError') return new DBError(`Storage is full (${detail(e)}). Export your library, then delete old audits.`, 'QUOTA', e);
+  if (name === 'VersionError') return new DBError('This library was saved by a newer version of Gemba Lens. Reload the page to get the newest version.', 'VERSION', e);
+  return new DBError(`${what} failed: ${detail(e)}`, e && e.name ? e.name : 'ABORT', e);
+}
 function txDone(tx) {
   return new Promise((res, rej) => {
+    let first = null; // first request error: error events bubble from the request to the transaction
+    tx.addEventListener('error', (ev) => { if (!first && ev.target && ev.target.error) first = ev.target.error; });
     tx.oncomplete = () => res();
-    const fail = () => {
-      const e = tx.error;
-      if (e && e.name === 'QuotaExceededError') rej(new DBError('Storage is full. Export your library, then delete old audits.', 'QUOTA', e));
-      else rej(new DBError('Saving failed: ' + (e ? e.message : 'transaction aborted'), e ? e.name : 'ABORT', e));
-    };
-    tx.onerror = fail; tx.onabort = fail;
+    const fail = () => rej(mapError(tx.error || first || { name: 'AbortError', message: 'transaction aborted (the browser gave no reason)' }));
+    tx.onabort = fail;
   });
+}
+
+/** Test-only hook (documented in API.md): window.__GL_TEST_FAIL_STORAGE = 'QuotaExceededError' | 'UnknownError' | ... */
+const testFlag = () => (typeof globalThis !== 'undefined' && globalThis.__GL_TEST_FAIL_STORAGE) || null;
+const unavailable = (cause) => new DBError('This browser is not allowing Gemba Lens to save here. Open it in a normal (non-private) tab.', 'STORAGE_UNAVAILABLE', cause);
+
+/** Compute first; then ONE readwrite transaction. fn(tx) must only issue IDB requests (sync). */
+async function writeTx(stores, fn) {
+  if (testFlag() === 'QuotaExceededError') throw mapError({ name: 'QuotaExceededError', message: 'simulated' });
+  const db = await getDB();
+  let tx;
+  try { tx = db.transaction(stores, 'readwrite'); } catch (e) { throw mapError(e); }
+  const done = txDone(tx);
+  try { fn(tx); } catch (e) { try { tx.abort(); } catch { /* already finished */ } await done.catch(noop); throw mapError(e); }
+  try { await done; } catch (e) {
+    if (e.code !== 'QUOTA' && e.code !== 'INVALID' && e.code !== 'NOT_FOUND') {
+      const st = await storageStatus().catch(() => ({ available: true }));
+      if (!st.available) throw unavailable(e.cause || e);
+    }
+    throw e;
+  }
+}
+
+/** Probe: can this context open IndexedDB and write a tiny record + a tiny ArrayBuffer? Uses its own scratch database. */
+export async function storageStatus() {
+  const estimate = await storageInfo().catch(() => ({ usage: null, quota: null, persisted: false }));
+  const fl = testFlag();
+  if (fl && fl !== 'QuotaExceededError') return { available: false, reason: fl, estimate };
+  if (typeof indexedDB === 'undefined' || !indexedDB) return { available: false, reason: 'NotSupportedError', estimate };
+  const name = 'gembalens-probe';
+  let db = null;
+  try {
+    db = await new Promise((res, rej) => {
+      let r; try { r = indexedDB.open(name, 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error || { name: 'UnknownError' });
+      r.onblocked = () => rej({ name: 'BlockedError' });
+    });
+    await new Promise((res, rej) => {
+      const tx = db.transaction('p', 'readwrite'); let first = null;
+      tx.addEventListener('error', (ev) => { if (!first && ev.target && ev.target.error) first = ev.target.error; });
+      tx.oncomplete = res; tx.onabort = () => rej(tx.error || first || { name: 'AbortError' });
+      const st = tx.objectStore('p');
+      st.put({ id: 'small', n: 1 });
+      st.put({ id: 'bytes', bytes: new Uint8Array([1, 2, 3, 4]).buffer, type: 'image/jpeg' });
+      st.delete('small'); st.delete('bytes');
+    });
+    return { available: true, reason: null, estimate };
+  } catch (e) {
+    console.error('[db] storage probe failed', e && e.name, e && e.message);
+    return { available: false, reason: (e && e.name) || 'UnknownError', estimate };
+  } finally {
+    if (db) { db.close(); try { indexedDB.deleteDatabase(name); } catch { /* best effort */ } }
+  }
 }
 export const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
 const now = () => Date.now();
@@ -118,8 +190,7 @@ export async function createWorkArea({ name, description = '' }) {
   name = String(name || '').trim();
   if (!name) throw new DBError('Give the work area a name.', 'INVALID');
   const rec = { id: uuid(), name: name.slice(0, 60), description: String(description).slice(0, 500), createdAt: now(), updatedAt: now(), activeStandardId: null, schemaVersion: 1 };
-  const db = await getDB(); const tx = db.transaction('workAreas', 'readwrite');
-  tx.objectStore('workAreas').put(rec); await txDone(tx); return rec;
+  await writeTx('workAreas', (tx) => { tx.objectStore('workAreas').put(rec); }); return rec;
 }
 export async function updateWorkArea(id, patch) {
   const db = await getDB(); const tx = db.transaction('workAreas', 'readwrite'); const st = tx.objectStore('workAreas');
@@ -144,22 +215,40 @@ export async function deleteWorkArea(id) {
 }
 
 // ---------- images ----------
-export const getImage = (id) => (id ? getOne('images', id) : Promise.resolve(null));
-const imageRec = (ownerId, kind, img) => ({ id: uuid(), ownerId, kind, blob: img.blob, width: img.width, height: img.height, mime: img.blob.type || 'image/jpeg', createdAt: now() });
+/** Blob -> ArrayBuffer (FileReader fallback for old WebKit). Always call BEFORE opening a transaction. */
+export function blobToBytes(blob) {
+  if (blob.arrayBuffer) return blob.arrayBuffer();
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsArrayBuffer(blob); });
+}
+/** Stored shape: { id, ownerId, kind, bytes: ArrayBuffer, type, mime, width, height, createdAt } (no Blob: WebKit private tabs refuse Blobs). */
+async function imageRec(ownerId, kind, img) {
+  if (!img || !(img.blob instanceof Blob)) throw new DBError('Image must be { blob: Blob, width, height }.', 'INVALID');
+  const type = img.blob.type || 'image/jpeg';
+  return { id: uuid(), ownerId, kind, bytes: await blobToBytes(img.blob), type, mime: type, width: img.width, height: img.height, createdAt: now() };
+}
+/** Read side: always give the UI a Blob on `.blob`. Legacy records that already hold a Blob pass through. */
+export function withBlob(rec) {
+  if (!rec) return rec;
+  if (rec.blob instanceof Blob) return rec;
+  if (rec.bytes) { const { bytes, ...rest } = rec; return { ...rest, blob: new Blob([bytes], { type: rec.type || rec.mime || 'image/jpeg' }) }; }
+  return rec;
+}
+export const getImage = async (id) => (id ? withBlob(await getOne('images', id)) : null);
 
 // ---------- standards ----------
 /** image/thumb: { blob, width, height }. zones: [{ id, name, x, y, w, h, weight }] */
 export async function saveStandard({ workAreaId, image, thumb, zones, sample = false }) {
   if (!zones || !zones.length) throw new DBError('Add at least one zone.', 'INVALID');
-  const id = uuid(), img = imageRec(id, 'standard', image), th = imageRec(id, 'standardThumb', thumb);
+  const id = uuid(), img = await imageRec(id, 'standard', image), th = await imageRec(id, 'standardThumb', thumb); // bytes ready before the transaction
   const rec = { id, workAreaId, imageId: img.id, thumbId: th.id, width: image.width, height: image.height,
     zones: zones.map((z) => ({ id: z.id || uuid(), name: String(z.name).slice(0, 60), x: Math.round(z.x), y: Math.round(z.y), w: Math.round(z.w), h: Math.round(z.h), weight: Number(z.weight) || 1 })),
     whiteCard: null, landmarks: null, sample, createdAt: now(), schemaVersion: 1 };
-  const db = await getDB(); const tx = db.transaction(['standards', 'images', 'workAreas'], 'readwrite');
-  tx.objectStore('images').put(img); tx.objectStore('images').put(th); tx.objectStore('standards').put(rec);
-  const wa = tx.objectStore('workAreas'); const g = wa.get(workAreaId);
-  g.onsuccess = () => { if (g.result) wa.put({ ...g.result, activeStandardId: id, updatedAt: now() }); };
-  await txDone(tx); return rec;
+  await writeTx(['standards', 'images', 'workAreas'], (tx) => {
+    tx.objectStore('images').put(img); tx.objectStore('images').put(th); tx.objectStore('standards').put(rec);
+    const wa = tx.objectStore('workAreas'); const g = wa.get(workAreaId);
+    g.onsuccess = () => { if (g.result) wa.put({ ...g.result, activeStandardId: id, updatedAt: now() }); };
+  });
+  return rec;
 }
 export const getStandard = (id) => getOne('standards', id);
 export async function getActiveStandard(workAreaId) {
@@ -170,15 +259,16 @@ export async function getActiveStandard(workAreaId) {
 // ---------- audits ----------
 export async function saveAudit(a) {
   const id = uuid();
-  const th = a.thumb ? imageRec(id, 'auditThumb', a.thumb) : null, ov = a.overlay ? imageRec(id, 'overlay', a.overlay) : null;
+  const th = a.thumb ? await imageRec(id, 'auditThumb', a.thumb) : null, ov = a.overlay ? await imageRec(id, 'overlay', a.overlay) : null;
   const rec = { id, workAreaId: a.workAreaId, standardId: a.standardId, createdAt: now(), label: a.label || 'other',
     alignMethod: a.alignMethod, homography: a.homography, inliers: a.inliers, matches: a.matches, normalization: 'clahe',
     zoneResults: a.zoneResults, zoneNames: a.zoneNames || {}, score: a.score, okCount: a.okCount, total: a.total,
     thumbId: th ? th.id : null, overlayId: ov ? ov.id : null, sample: !!a.sample, schemaVersion: 1 };
-  const db = await getDB(); const tx = db.transaction(['audits', 'images', 'workAreas'], 'readwrite');
-  if (th) tx.objectStore('images').put(th); if (ov) tx.objectStore('images').put(ov);
-  tx.objectStore('audits').put(rec); touch(tx, a.workAreaId);
-  await txDone(tx); return rec;
+  await writeTx(['audits', 'images', 'workAreas'], (tx) => {
+    if (th) tx.objectStore('images').put(th); if (ov) tx.objectStore('images').put(ov);
+    tx.objectStore('audits').put(rec); touch(tx, a.workAreaId);
+  });
+  return rec;
 }
 export const listAudits = (workAreaId) => listByArea('audits', workAreaId);
 export const getAudit = (id) => getOne('audits', id);
@@ -189,8 +279,7 @@ export async function savePath(p) {
   const rec = { id: uuid(), workAreaId: p.workAreaId, createdAt: now(), label: p.label || 'other', source: p.source, sampleFps: p.sampleFps,
     frameSize: p.frameSize, calibration: p.calibration, points: p.points, stats: p.stats, heatmap: p.heatmap, sample: !!p.sample, schemaVersion: 1 };
   assertNoPixels(rec);
-  const db = await getDB(); const tx = db.transaction(['paths', 'workAreas'], 'readwrite');
-  tx.objectStore('paths').put(rec); touch(tx, p.workAreaId); await txDone(tx); return rec;
+  await writeTx(['paths', 'workAreas'], (tx) => { tx.objectStore('paths').put(rec); touch(tx, p.workAreaId); }); return rec;
 }
 export const listPaths = (workAreaId) => listByArea('paths', workAreaId);
 export const getPath = (id) => getOne('paths', id);
@@ -200,8 +289,7 @@ export const deletePath = (id) => deleteWithImages('paths', id);
 export async function saveReport(r) {
   const rec = { id: uuid(), workAreaId: r.workAreaId, createdAt: now(), title: String(r.title || 'Kaizen Report').slice(0, 120),
     before: r.before, after: r.after, metrics: r.metrics, notes: r.notes || {}, schemaVersion: 1 };
-  const db = await getDB(); const tx = db.transaction(['reports', 'workAreas'], 'readwrite');
-  tx.objectStore('reports').put(rec); touch(tx, r.workAreaId); await txDone(tx); return rec;
+  await writeTx(['reports', 'workAreas'], (tx) => { tx.objectStore('reports').put(rec); touch(tx, r.workAreaId); }); return rec;
 }
 export const listReports = (workAreaId) => listByArea('reports', workAreaId);
 export const getReport = (id) => getOne('reports', id);
@@ -221,7 +309,7 @@ async function deleteWithImages(store, id) {
 
 // ---------- settings ----------
 export async function getSetting(key, fallback = null) { const r = await getOne('settings', key); return r ? r.value : fallback; }
-export async function setSetting(key, value) { const db = await getDB(); const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key, value }); await txDone(tx); }
+export async function setSetting(key, value) { await writeTx('settings', (tx) => { tx.objectStore('settings').put({ key, value }); }); }
 
 // ---------- storage ----------
 export async function storageInfo() {
@@ -251,4 +339,4 @@ export async function resetAppData({ onBlocked = noop } = {}) {
   });
 }
 
-export const _internals = { STORES, reqP, txDone };
+export const _internals = { STORES, reqP, txDone, writeTx };

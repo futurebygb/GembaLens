@@ -1,8 +1,8 @@
 // Export / Import of the whole library as one JSON file. Owner: Dana (indexeddb-expert).
 // Safari may delete site data after 7 days without use, and clearing site data deletes the
 // library, so Export/Import is the user's backup (docs/06 section 3).
-import { getDB, DBError, assertNoPixels, _internals } from './db.js';
-const { STORES, reqP, txDone } = _internals;
+import { getDB, DBError, assertNoPixels, blobToBytes, withBlob, _internals } from './db.js';
+const { STORES, reqP, txDone, writeTx } = _internals;
 export const EXPORT_FORMAT = 'gembalens-export';
 
 const blobToDataURL = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
@@ -25,7 +25,8 @@ export async function exportLibrary() {
   const data = {}; for (const s of STORES) data[s] = await reads[s];
   await txDone(tx);
   const images = [];
-  for (const img of data.images) images.push({ ...img, blob: await blobToDataURL(img.blob) });
+  // Export format is unchanged (images as data URLs on `blob`); both stored shapes (bytes / legacy Blob) export the same way.
+  for (const img of data.images) { const { blob } = withBlob(img); const { bytes, ...rest } = img; images.push({ ...rest, blob: await blobToDataURL(blob) }); }
   return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), app: 'Gemba Lens',
     stores: { ...Object.fromEntries(STORES.filter((s) => s !== 'images').map((s) => [s, data[s].map(enc)])), images } };
 }
@@ -41,13 +42,11 @@ export async function importLibrary(obj) {
   const decoded = {};
   for (const name of STORES) {
     const rows = Array.isArray(s[name]) ? s[name] : [];
-    decoded[name] = name === 'images' ? await Promise.all(rows.map(async (r) => ({ ...r, blob: await dataURLToBlob(r.blob) }))) : rows.map(dec);
+    decoded[name] = name === 'images' ? await Promise.all(rows.map(async (r) => { const { blob, ...rest } = r; const b = await dataURLToBlob(blob); return { ...rest, bytes: await blobToBytes(b), type: b.type, mime: b.type }; })) : rows.map(dec);
   }
   decoded.paths.forEach((p) => assertNoPixels(p));
   decoded.settings = decoded.settings.filter((r) => r.key !== 'persistRequested');
   // 2) one atomic write
-  const db = await getDB(); const tx = db.transaction(STORES, 'readwrite');
-  for (const name of STORES) for (const r of decoded[name]) tx.objectStore(name).put(r);
-  await txDone(tx);
+  await writeTx(STORES, (tx) => { for (const name of STORES) for (const r of decoded[name]) tx.objectStore(name).put(r); });
   return Object.fromEntries(STORES.map((n) => [n, decoded[n].length]));
 }

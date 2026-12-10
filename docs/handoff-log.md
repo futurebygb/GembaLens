@@ -553,3 +553,22 @@ risks: existing manualAlign bug: typing only point 4 enables Check zones; iOS dy
 ```
 Routing: Sable and Quill are outside the team the user named for this job; Rio styles with existing tokens, and the HIG note
 is logged as an open item for Quill. Calibration button keeps the label "Done" (AC-CAL-01). Spec goes to Rio with Dana's contract.
+
+**D2 Dana (indexeddb-expert)** → `public/js/db/db.js`, `portability.js`, `API.md`
+```
+HANDOFF
+status: DONE (root cause likely; not reproduced on WebKit yet)
+root cause: WebKit private (ephemeral) sessions cannot store Blob/File values in IndexedDB; put() fails with UnknownError
+  ("Error preparing Blob/File data to be stored in object store") and the transaction aborts; WebKit leaves tx.error null,
+  so the app could only say "transaction aborted". Sources: WebKit bugs 268037, 198278, 188438, 286561, 156347 (read via
+  search snippets; bugs.webkit.org pages not reachable from the sandbox).
+summary: images stored as { bytes: ArrayBuffer, type, width, height } (converted before the transaction opens); getImage()
+  rebuilds a Blob; legacy Blob records still read; no schema bump; export format unchanged. Real DOMException name kept
+  (DBError.domName, message, console.error('[db]', ...)). storageStatus() probe on a scratch DB; STORAGE_UNAVAILABLE code;
+  test flag window.__GL_TEST_FAIL_STORAGE. Unit 33/33, persistence + five-s 8/8 (Chromium).
+needs: Rio (wire UI: storageStatus, STORAGE_UNAVAILABLE, QUOTA, pass Blobs) · Vera (tests 1-5 incl. WebKit) · Quill (note).
+risks: updateWorkArea/deleteWithImages not on the probe path; root cause to confirm in WebKit.
+```
+Routing: Tess's T3 review (wave 1) checks the transaction-await rule independently; Dana's contract + Wren's spec go to Rio (R5).
+
+## Wave 2
