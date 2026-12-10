@@ -13,9 +13,9 @@ Always show the score together with the count: **"5S Snap score 67% · 2 of 3 zo
 
 ## 2. Zone statuses
 - **OK**: the zone looks like the standard.
-- **Missing**: the item is not in its zone and was not found nearby.
-- **Out of place**: the item is not in its zone but a close match was found elsewhere in the photo (an arrow shows where).
-Do not use "wrong", "fail" or "bad". A status describes the photo, not the person.
+- **Missing**: the item is not in its zone and was not found elsewhere in the photo. (It may be outside the photo, or the app could not recognize it. Say "not found", never "gone" or "lost".)
+- **Out of place**: the zone holds something that doesn't match the standard, or the item was found elsewhere in the photo (an arrow shows where). With a different-colored look-alike in the slot there is no arrow; the reason line reads "Something is here, but its color doesn't match the standard." (v2 rules: `5s-snap-v2-rules.md`.)
+Missing and Out of place both count as not OK in the score and in "k of n zones OK". Do not use "wrong", "fail" or "bad". A status describes the photo, not the person.
 
 ## 3. Kaizen Report rules
 1. **Like with like.** Same work area, same standard (5S), same calibration method (two-point, D6). If the before and after scale (ft/px) differ by more than 10%, show: "The camera position may have changed between clips. Compare with care."

@@ -274,3 +274,15 @@ risks: overfitting (30 photos, one board); tMatch fragile upward (76% at 0.72); 
 - Settings are **frozen** as of this entry; no further change to five-s.js DEFAULTS before the test run.
 
 ## Wave 3: peer review of O1 (parallel)
+
+**K2 Kai (lean-ci-expert), review of O1** → `docs/lean/wording-and-metrics.md` (§2 updated), `docs/lean/5s-snap-v2-rules.md` (ground-truth conflict note)
+```
+HANDOFF
+status: APPROVED (two non-blocking suggestions)
+findings: OK requires colorOk on every path, so dim light cannot rescue a wrong item; color-mismatch has offset null (no arrow);
+  moved-but-not-found -> Missing is acceptable (same score; say "not found", not "gone"); dark-gray look-alike -> Missing is a
+  known limit; (7, code reading only) whole-photo search could point at a neighbour's identical tool.
+contracts: plain-words conflict note for the page (in 5s-snap-v2-rules.md).
+needs: Otto (optional, finding 7) · Rio (reason copy, "not found" wording, conflict note + known limits on the page) · Vera.
+```
+Routing: finding 7 is **deferred** (the sample board has no duplicate tools; changing the engine now would break the freeze) and listed as a known limit. Rio's items go to wave 5.

@@ -40,5 +40,10 @@ It is **not** OK just because the zone is "not empty". Dim light may lower the d
 - **AC-5S-V2-05** Out of place (look-alike) zones count as not OK in the 5S Snap score and the "k of n zones OK" count.
 - **AC-5S-V2-06** Practitioner story: a toolroom shadow board, two wrenches missing, one red-handled pliers hung in the blue-handled pliers' slot. Result: 2 Missing, 1 Out of place, others OK.
 
+## Ground truth conflict (note for the page)
+Some of the test answers (the "ground truth" the app is scored against) call a look-alike sitting in a slot "Missing", because the right tool is gone. The app now says "Out of place" for a different-colored look-alike, since the slot is not empty. We kept the test answers unchanged, so in those cases the app is counted wrong even though both labels mean "this slot is not OK"; they differ only in the word, not in the score.
+
+(Review K2, 2026-12-10: the implementation in `public/js/cv/five-s.js` matches these rules. Known limits to list under "How it works": a dark-gray look-alike of a light tool reads like an empty outline and is shown as Missing; a moved tool that is not found is shown as Missing, not Out of place. Both are not OK in the score either way.)
+
 ## Sources
 [LEI, 5S](https://www.lean.org/lexicon-terms/five-s/) · [ASQ, 5S](https://asq.org/quality-resources/five-s-tutorial) · [EPA, 5S](https://www.epa.gov/sustainability/lean-thinking-and-methods-5s)
