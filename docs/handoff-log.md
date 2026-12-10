@@ -585,3 +585,19 @@ risks: Linux WebKit is not iOS Safari (safe areas, eviction, device speed not co
 ```
 Routing: green light given (V7). Vera first proves the fix with a before/after (pre-fix db.js must fail, fixed one pass) in
 the ephemeral WebKit context, then writes the UI flow specs once Rio's R5 lands.
+
+**T3 Tess (wasm-expert), review** → no repo changes
+```
+HANDOFF
+status: DONE
+summary: no non-IDB await inside any open transaction (standard.js:107-116, audit.js:109-119, spaghetti.js:186-189, db.js save*).
+  Independently reproduced the root cause in ephemeral WebKit 26.6: put({blob}) -> UnknownError "Error preparing Blob/File
+  data to be stored in object store"; tx.error null -> "Saving failed: transaction aborted" (the iPhone text); Chromium OK.
+  CV runtime fine in WebKit: init 248 ms, sample 5s:compare = 60 (same zones as Chromium), heap flat 128 MiB.
+  iOS floor: 16.4 (OffscreenCanvas); imageOrientation 'from-image' only from Safari 17.2 (release notes) -> may throw on 16.4-17.1.
+needs: Dana (txDone real error + ArrayBuffer storage — already done in D2) · Rio (images.js: retry createImageBitmap without
+  imageOrientation on TypeError; clear "needs iOS 16.4 or newer" message if no OffscreenCanvas) · Vera (WebKit project).
+risks: Linux WebKit, not iOS hardware; iOS memory headroom undocumented.
+```
+Review cross-check: Tess (T3) and Vera (V6) reproduced the failure independently; Dana's D2 fix addresses both needs (a)(b).
+Rio's item forwarded to R5 (in progress).
