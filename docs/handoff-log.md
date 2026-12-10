@@ -433,3 +433,12 @@ needs: Vera - update tests/unit/eval-results.test.mjs to these contracts.
 ## Wave 6: reviews of the page + final tests (parallel)
 Dispatched: V5 Vera (unit test + stubbed error-copy test + full npm test) · K3 Kai (honesty review of the page) ·
 W1 Wren (copy + accessibility review of the page) · J2 Juno (re-check page/README for CSP + claims).
+
+**J2 Juno (privacy-security-reviewer), re-check of a1a50c8**
+```
+HANDOFF
+status: FINAL RELEASE VERDICT GO, no findings
+summary: page has no script/style/inline handlers, no external URLs; both images same-origin; CSP unchanged; "nothing is
+  uploaded / runs on your device" still true; .md links harmless (served by extension, nosniff applies).
+needs (optional): Bo - curl -sI the .md links after deploy to confirm content type.
+```
