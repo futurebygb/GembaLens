@@ -690,3 +690,20 @@ needs: Rio (comments, narrow catch, nits) · Vera (reload-in-fresh-document test
 **Decision (Mira):** keep the stored standard at **JPEG 0.88** (the size cap of 1600 px stays). The user asked for "~0.85",
 but also that the 5S Snap vision behaviour not change; 0.88 is what the published test-set numbers used (tools/run-5s-eval.mjs
 re-encodes the standard at 0.88), so the engine input stays exactly as measured. No Otto re-check needed.
+
+**W3 Wren (ux-designer-apple-hig), review of R5** (static: code + Rio's screenshots; no shell in this run)
+```
+HANDOFF
+status: CHANGES REQUESTED
+MUST: (1) a failed save's banner appears at the top of the page, off-screen on a phone -> scroll it into view and set the
+  bar status "Not saved. Details at the top of the page."; (2) .action-bar lacks the reduced-transparency / no
+  backdrop-filter solid fallback.
+SHOULD: (3) focus/scroll to the audit result; (4) toast read twice -> aria-hidden visual toast, announce() only;
+  (5) shorter align hint copy; (6) move "Align by hand instead" out of the result bar into the card; (7) bar status in
+  --label colour, weight 600 for reasons; (8) Remove 36 -> 44 px (+ Undo); (9) focus lost after Cancel; (10) calibration
+  "Click" -> Tap/Click helper; (11) breakpoint 700 -> 900 for tablets.
+```
+**Merge of D3 + T4 + W3 (Mira) -> R6 for Rio.** Accepted: Dana 1, 2, 5; Tess comments, narrow catch, bitmap nits, JPEG 0.88;
+Wren MUST 1-2 and SHOULD 3, 4, 6, 7, 8 (44 px; Undo deferred), 9, 10. Declined: Wren 5 (the user specified the exact hint
+"Tap the same 4 corners on both photos to continue (0 of 4)"; keep it), Wren 11 (the request is about phones; tablet
+breakpoint logged as open). Wren updates the spec to match (W4, docs only, parallel).
