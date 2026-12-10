@@ -774,3 +774,15 @@ summary: Exported assertPersistable(workAreaId). Before any transaction, saveSta
   and touch reject `mem-` ids with DBError code INVALID. No schema change. Unit tests: 34/34.
 needs: none
 ```
+
+**V7 part 2 Vera (qa-test-engineer), final** → tests/e2e/mobile-flow.spec.mjs (AC-MOB-05..13, 08b), five-s.spec.mjs:26, tests/fixtures/exif6.jpg, README test lines
+```
+HANDOFF
+status: DONE
+runs: run 1 = 109/109 (chromium 31, pixel-chromium 26, iphone-chromium 26, iphone-webkit 26); run 2 = 108/109, with
+  1 failure in iphone-webkit mobile.spec AC-MOB-04 (Spaghetti upload): "Page crashed" (intermittent, about 1 in 20).
+  0 flaky, 0 skipped; unit 34/34.
+needs: Rio: renderArea getImage without orFallback (library.js:84) throws an unhandled DBError if storage fails during load.
+  Tess/Rio: investigate the intermittent WebKit page crash during video tracking.
+```
+Routing (Mira): R7 Rio (library.js fix) and T5 Tess (crash investigation; read-only unless the cause is in the worker/loader) dispatched in parallel.

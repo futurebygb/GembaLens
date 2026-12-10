@@ -353,6 +353,8 @@ test.describe('memory mode (R6)', () => {
     const id = await newArea(page, 'Not sticky');
     await toStandardWithSampleZones(page, id);
     await page.locator('#save-standard').tap(); await page.waitForURL(new RegExp(`#/area/${id}$`));
+    await expect(page.getByRole('link', { name: 'Run 5S audit' })).toBeVisible();
+    await page.waitForTimeout(700);        // let the area screen finish loading its thumbnail (renderArea's getImage has no storage fallback: reported to Rio)
     await page.evaluate(() => { window.__GL_TEST_FAIL_STORAGE = 'UnknownError'; });
     await page.evaluate((id) => { location.hash = `#/area/${id}/standard`; }, id);
     await expect(page.locator('[data-banner="storage"]')).toContainText(UNAVAILABLE);
