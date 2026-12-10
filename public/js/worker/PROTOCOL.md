@@ -4,6 +4,7 @@ Owner: Tess (wasm-expert). Worker: `public/js/worker/cv-worker.js` (classic, D2)
 
 Request `{ id, type, payload }` → reply `{ id, ok: true, result }` or `{ id, ok: false, error: { name, code, message } }`.
 Unsolicited: `{ type: 'ready' }`, `{ type: 'fatal', message }`. Bitmaps and pixel buffers are **transferred**, never copied.
+Every `ImageBitmap` sent to the worker (`track:frame`, `5s:compare`) **must be CPU-backed**: see [Bitmap contract](#bitmap-contract-cpu-backed-only).
 
 | type | payload | result | timeout |
 |---|---|---|---|
@@ -51,6 +52,25 @@ Unknown message types reply `name: 'Error'` with no `code`.
 - Any request that exceeds its timeout rejects with `code: 'TIMEOUT'`; the client then calls `worker.terminate()` (frees the whole Wasm heap), spawns a new worker and re-initializes OpenCV.
 - `worker.onerror` / `onmessageerror` reject every pending request.
 - Back-pressure: the page awaits each `track:frame` reply before sending the next (upload) or drops frames while busy (webcam).
+
+## Bitmap contract: CPU-backed only
+Any `ImageBitmap` transferred to the CV worker (`track:frame` bitmaps and any other) must be **CPU-backed**. Make it from a canvas whose 2D context was created with `{ willReadFrequently: true }`. This applies to `OffscreenCanvas` too, for example in `frame-pump.js` `grab()`:
+```js
+const ctx = canvas.getContext('2d', { willReadFrequently: true });   // never plain getContext('2d') for worker frames
+ctx.drawImage(video, 0, 0, w, h);
+const bmp = canvas.transferToImageBitmap();                           // CPU-backed: safe to transfer
+```
+**Why:** a default 2D canvas may be GPU-accelerated, so `transferToImageBitmap()` returns a bitmap backed by a main-thread GPU texture. When the worker draws it and calls `close()`, it touches the main thread's Skia GPU resource cache (`GrResourceCache`) from another thread. That cache is single-threaded. Its purgeable-queue indices get corrupted, and WebKit later aborts the whole page with a release assertion (SIGILL in `libWPEWebKit` at `+0x613999d` / `+0x613a168`, Playwright reports "Page crashed"). The Wasm heap and RSS were normal when it crashed (heap flat at 128 MiB).
+
+**Evidence** (Tess, 2026-12-10, Playwright WebKit, iPhone 13 profile):
+| Test | Default canvas | `willReadFrequently` |
+|---|---|---|
+| AC-MOB-04 | 3 of 50 crashed | 0 of 50 crashed |
+| Minimal reproduction (seek, then `OffscreenCanvas`, then transfer to a bare worker, then draw and `close()`; no OpenCV) | 4 of 6 crashed | 0 of 10 crashed (15,000 transfers) |
+
+The AC-MOB-04 distance was identical in both columns: 69.9 ft.
+
+Not verified: whether bitmaps from `createImageBitmap(Blob | <img>)` (the 5S photos) are ever GPU-backed in WebKit. If in doubt, draw them through a `willReadFrequently` canvas first. Do not "fix" this in the worker: once a GPU-backed bitmap arrives there, any `drawImage` or `close()` is already cross-thread.
 
 ## Memory contract
 Every engine allocates per-session Mats once (`track:start`) and deletes them in `dispose()`. `diag`, `track:start` and `track:end` report `heapBytes` (`cv.HEAP8.length`) and `probePtr` (address of a fresh 64-byte malloc). In a leak-free loop both are unchanged between warm-up and the end of the clip.
