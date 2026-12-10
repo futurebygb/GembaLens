@@ -601,3 +601,19 @@ risks: Linux WebKit, not iOS hardware; iOS memory headroom undocumented.
 ```
 Review cross-check: Tess (T3) and Vera (V6) reproduced the failure independently; Dana's D2 fix addresses both needs (a)(b).
 Rio's item forwarded to R5 (in progress).
+
+**V7 part 1 Vera (qa-test-engineer)** → `playwright.config.mjs` (pixel-chromium, iphone-chromium, iphone-webkit), `tests/e2e/mobile-storage.spec.mjs` (new, AC-MOB-STORE-01..06), `tests/e2e/fixtures.mjs` (guard.allow), plan README
+```
+HANDOFF
+status: DONE (UI specs pending R5)
+before/after proof, real WebKit 26.6: commit 8883633 (before) in an ephemeral context -> Save standard fails "transaction
+  aborted", 0 standards / 0 images stored; HEAD ephemeral -> saved, standard 203461 B + thumb 23516 B stored as bytes;
+  8883633 persistent (control) -> saves with Blobs.
+tests: STORE-01 regression (ephemeral, full UI save, bytes not Blob), 02 persistent control, 03 test flag QUOTA /
+  storageStatus unavailable / recovery, 04 real put failure -> STORAGE_UNAVAILABLE, 05 legacy {blob} record reads + export/
+  import as bytes, 06 new standard bytes + round trip. 18/18 across the three phone projects; mobile.spec 12/12.
+needs: Mira (R5 selectors) · Bo (CI must install WebKit).
+risks: Linux WebKit is not iOS Safari.
+```
+Routing: CI (`.github/workflows/ci.yml`) installs only chromium, so the new iphone-webkit project would fail there.
+That file is Bo's (netlify-release-engineer); a one-line change, so Bo is dispatched (B1) even though not in the core five.

@@ -9,10 +9,13 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173', trace: 'off', acceptDownloads: true },
   webServer: { command: 'node tests/server/serve.mjs 4173', url: 'http://localhost:4173/index.html', reuseExistingServer: !process.env.CI, timeout: 30_000 },
   projects: [
-    { name: 'chromium', testIgnore: 'mobile.spec.mjs', use: { ...devices['Desktop Chrome'],
+    { name: 'chromium', testIgnore: 'mobile*.spec.mjs', use: { ...devices['Desktop Chrome'],
       launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } } },
-    // Phone viewports (touch, mobile user agent, device scale factor) on Chromium. AC-MOB-01..04.
-    { name: 'mobile-pixel', testMatch: 'mobile.spec.mjs', use: { ...devices['Pixel 7'] } },
-    { name: 'mobile-iphone', testMatch: 'mobile.spec.mjs', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+    // Phone projects (touch, mobile UA, device scale factor). mobile*.spec.mjs runs in all three; AC-MOB-01..04 and later.
+    // No Chromium-only launch args here: WebKit rejects them ("Unknown option --use-fake-ui-for-media-stream").
+    { name: 'pixel-chromium', testMatch: 'mobile*.spec.mjs', use: { ...devices['Pixel 7'] } },
+    { name: 'iphone-chromium', testMatch: 'mobile*.spec.mjs', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+    // Real WebKit (Playwright build 26.6). Default newContext() is ephemeral, which reproduces the iPhone private-tab Blob failure.
+    { name: 'iphone-webkit', testMatch: 'mobile*.spec.mjs', use: { ...devices['iPhone 13'] } },
   ],
 });

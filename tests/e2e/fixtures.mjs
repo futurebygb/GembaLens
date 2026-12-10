@@ -4,14 +4,14 @@
 import { test as base, expect } from '@playwright/test';
 export const test = base.extend({
   guard: [async ({ page, baseURL }, use) => {
-    const off = [], errors = [];
+    const off = [], errors = [], allowed = [];   // guard.allow(/regex/): expected console errors (e.g. the db layer logs real error names)
     const origin = new URL(baseURL).origin;
     page.context().on('request', (r) => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin !== origin) off.push(r.url()); });
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(String(e)));
-    await use({ errors });
+    await use({ errors, allow: (re) => allowed.push(re) });
     expect(off, 'requests to other origins').toEqual([]);
-    expect(errors.filter((e) => !/net::ERR_ABORTED|Failed to load resource/.test(e)), 'console errors').toEqual([]);
+    expect(errors.filter((e) => !/net::ERR_ABORTED|Failed to load resource/.test(e) && !allowed.some((re) => re.test(e))), 'console errors').toEqual([]);
   }, { auto: true }],
 });
 export { expect };

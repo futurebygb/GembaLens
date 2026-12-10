@@ -3,16 +3,23 @@
 Status: PLAN only. UI is changing (fixes A, B, C). Final specs get written once Rio's changes land.
 Owner: Vera. AC IDs proposed here are new; the existing AC-MOB-01..04 are in `mobile.spec.mjs`.
 
-## 0. Engine reality (measured 2026-12-10)
-WebKit could NOT be installed in this sandbox: the proxy returns HTTP 403 for `cdn.playwright.dev` and
-`playwright.download.prss.microsoft.com` (WebKit 26.6, build v2359, needed by Playwright 1.63.0). Chromium still works
-(158.0.8127.88). Until WebKit is available, WebKit projects are declared but opt-in, and every report must say
-"WebKit not run, iPhone behaviour emulated on Chromium only". An emulated iPhone on Chromium does NOT reproduce
-Safari's IndexedDB behaviour, so fix A is only proven by the injected-failure test (section 3), not by real WebKit.
+## 0. Engine reality (updated 2026-12-10)
+Real WebKit 26.6 (Playwright build 2359) IS installed (`npx playwright install webkit` + `install-deps webkit`); Chromium unaffected.
+In WebKit, `browser.newContext()` (ephemeral) refuses Blob puts with UnknownError "Error preparing Blob/File data to be stored in
+object store"; `launchPersistentContext` accepts them. So the default Playwright context is the iPhone private-tab analogue.
+Not covered even with real WebKit: iOS Safari itself (7-day eviction, safe-area insets, real quota). Say so in reports.
+Before/after of fix A: on 8883633 the ephemeral WebKit save ends in "failed: transaction aborted" with 0 records; on HEAD it saves.
+
+## Done (V7)
+- Projects in `playwright.config.mjs`: `pixel-chromium`, `iphone-chromium`, `iphone-webkit` run `mobile*.spec.mjs`; no Chromium-only args on them.
+- `mobile.spec.mjs` (AC-MOB-01..04) passes in all three. `mobile-storage.spec.mjs` (AC-MOB-STORE-01..06) passes in all three.
+- Still to write after Rio's R5 lands: sections 2, 3 (UI part) and 4 below. Section 3's db-level failure simulation is now covered by
+  `window.__GL_TEST_FAIL_STORAGE` (`'QuotaExceededError'` -> code QUOTA; any other name -> STORAGE_UNAVAILABLE) instead of init-script patches;
+  keep the init-script variants only as a second check of the UI message.
 
 ## 1. Projects to add to playwright.config.mjs
 Existing: `chromium` (desktop), `mobile-pixel` (Pixel 7, Chromium), `mobile-iphone` (iPhone 13 UA/viewport on Chromium).
-Add (only when `process.env.PW_WEBKIT=1` or in CI where `npx playwright install webkit` ran; never skip silently):
+Added (CI must run `npx playwright install --with-deps webkit`; never skip silently):
 
 | Project | Device | Engine | testMatch |
 |---|---|---|---|

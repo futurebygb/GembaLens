@@ -1,5 +1,5 @@
 // Phone viewport: the app opens and works on the first try on a phone. AC-MOB-01..04.
-// Runs in the 'mobile-pixel' and 'mobile-iphone' projects (phone viewport, touch, mobile UA, on Chromium).
+// Runs in the 'pixel-chromium', 'iphone-chromium' and 'iphone-webkit' projects (phone viewport, touch, mobile UA).
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect, newArea, truth } from './fixtures.mjs';
