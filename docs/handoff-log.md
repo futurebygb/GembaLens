@@ -197,3 +197,20 @@ Goal: improve 5S Snap accuracy the honest way (tune only on a new, separate tuni
 | 6 | V5 full `npm test` (Vera) · J1 privacy/security go (Juno) · push (Mira) | 5 |
 
 Separation rule given to every expert: nobody tuning (Otto, Vera in V1/V3) may open `public/samples/eval/**` or the v1 numbers. Only V4 touches the test set, once.
+
+## Wave 1
+**K1 Kai (lean-ci-expert)** → `docs/lean/5s-snap-v2-rules.md`, `docs/lean/tuning-vs-test.md`
+```
+HANDOFF
+status: DONE
+summary: Different-colored look-alike in a slot = Out of place + reason line, no arrow, no new label. "Found in own spot" is OK
+  only if shape matches at home AND color passes AND photo aligned. Plain-words tuning-vs-test paragraph + 5 honesty rules.
+contracts: reason "Something is here, but its color doesn't match the standard."; method paragraph between markers in
+  tuning-vs-test.md; AC-5S-V2-01..06.
+needs: Otto (distinct reason code, color check gates the structure check, lighting-normalized color) · Wren+Rio (reason copy,
+  page section) · Mira (sign-off on Out of place, then Kai updates wording-and-metrics.md §2) · Vera (tests, log single run)
+risks: label is practitioner judgment; same-color look-alike still passes (known limit); warm light may false-flag color.
+```
+Routing: Mira **approves Out of place** (decision logged below). Kai's `needs` for Otto pasted into O1's prompt; Rio/Wren items go to wave 5; the §2 wording update goes to Kai in wave 5 alongside the page.
+
+**Decision (Mira, 2026-12-10):** a different-colored look-alike in a slot is reported **Out of place** with a reason line and no arrow. No fourth status.
