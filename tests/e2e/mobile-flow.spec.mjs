@@ -381,22 +381,36 @@ test.describe('memory mode (R6)', () => {
     await expect(page.locator('#save-standard')).toBeEnabled();
   });
 
-  test('AC-MOB-14 storage failing at the thumbnail read (area page and library): warning banner, no page error, no unhandled rejection', async ({ page }) => {
-    const rejections = [];
+  test('AC-MOB-14 storage failing ONLY at the thumbnail read (area page and library): warning banner, screen renders, no page error, no unhandled rejection', async ({ page }) => {
     await page.addInitScript(() => { window.__rej = []; window.addEventListener('unhandledrejection', (e) => window.__rej.push(String(e.reason && (e.reason.code || e.reason.name || e.reason)))); });
     const id = await newArea(page, 'Thumb read');
     await toStandardWithSampleZones(page, id);
     await page.locator('#save-standard').tap(); await page.waitForURL(new RegExp(`#/area/${id}$`));
     await expect(page.getByRole('link', { name: 'Run 5S audit' })).toBeVisible();
-    await page.evaluate(() => { window.__GL_TEST_FAIL_STORAGE = 'UnknownError'; });
-    // area page: re-render it with storage failing (the thumbnail read is the first db call)
-    await page.evaluate(() => { location.hash = '#/'; }); await page.evaluate((id) => { location.hash = `#/area/${id}`; }, id);
+    // Targeted failure: the db layer reads __GL_TEST_FAIL_STORAGE inside getDB(). This getter reports UnknownError only when the
+    // call comes from getImage(), so the work-area / standard / list reads succeed and only the thumbnail read sees the failure.
+    // WebKit names no frame for the arrow function `getImage`, so also match its source line (found in db.js at test time).
+    const imgLine = readFileSync(new URL('../../public/js/db/db.js', import.meta.url), 'utf8').split('\n').findIndex((l) => l.startsWith('export const getImage')) + 1;
+    expect(imgLine, 'found getImage in db.js').toBeGreaterThan(0);
+    await page.evaluate((line) => {
+      window.__thumbHits = 0; const re = new RegExp(`getImage|db\\.js:${line}:`);
+      Object.defineProperty(window, '__GL_TEST_FAIL_STORAGE', { configurable: true, get() { if (re.test(new Error().stack || '')) { window.__thumbHits++; return 'UnknownError'; } return undefined; } });
+    }, imgLine);
+    const dismiss = () => page.evaluate(() => document.querySelectorAll('#banners .banner').forEach((b) => b.remove()));
+    // area page
+    await page.evaluate(() => { location.hash = '#/'; }); await dismiss();
+    await page.evaluate((id) => { location.hash = `#/area/${id}`; }, id);
     await expect(page.locator('[data-banner="storage"]')).toContainText(UNAVAILABLE);
-    await expect(page.locator('main.view h1, #view h1').first()).toBeVisible();
-    // library
+    await expect(page.getByRole('heading', { level: 1, name: 'Thumb read' })).toBeVisible();           // screen still renders (no route error)
+    await expect(page.getByRole('link', { name: 'Run 5S audit' })).toBeVisible();
+    const hitsArea = await page.evaluate(() => window.__thumbHits);
+    expect(hitsArea, 'the thumbnail read really hit the injected failure on the area page').toBeGreaterThan(0);
+    // library (its card reads the thumbnail too)
+    await page.evaluate(() => { location.hash = '#/settings'; }); await dismiss();
     await page.evaluate(() => { location.hash = '#/'; });
-    await expect(page.locator('[data-banner="storage"]')).toContainText(UNAVAILABLE);
     await expect(page.locator('#new-area')).toBeVisible();
+    await expect(page.getByText('Thumb read').first()).toBeVisible();
+    expect(await page.evaluate(() => window.__thumbHits), 'the library also reached a failing getImage').toBeGreaterThan(hitsArea);
     await page.waitForTimeout(300);                       // give a stray rejection time to surface
     expect(await page.evaluate(() => window.__rej), 'unhandled rejections').toEqual([]);
   });

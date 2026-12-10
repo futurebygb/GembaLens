@@ -797,3 +797,16 @@ summary: Wrapped three unguarded db reads (the area thumbnail, the library card'
 needs: none (suggests a Vera test that forces the failure at the thumbnail read)
 ```
 Routing (Mira): Vera asked (V8) to remove the 700 ms wait in AC-MOB-12 and to add that test.
+
+**V8/V9 Vera (qa-test-engineer)** → tests/e2e/mobile-flow.spec.mjs
+```
+HANDOFF
+status: DONE
+summary: Removed the 700ms wait from AC-MOB-12 (24/24 over 8 repeats x 3 projects). AC-MOB-14 now injects
+  STORAGE_UNAVAILABLE only inside getImage (a stack-aware getter on the test flag) and asserts the banner, the screen
+  rendering, no unhandled rejection and no console errors. mobile-flow: 51/51.
+risks: an unmapped raw IDB request error in getOne would bypass orFallback (open item for Dana).
+```
+Mira red/green check: with the pre-fix library.js (8c37079), AC-MOB-14 FAILS on pixel-chromium and iphone-webkit (an
+unhandled DBError in the console, no banner). With the fix (5c67eb2) it passes on both. The test is proven to catch the bug.
+V9 note: Vera's own attempt to swap public/ files was refused by the permission system (outside her ownership). Mira did the check.
