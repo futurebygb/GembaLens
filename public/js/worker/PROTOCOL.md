@@ -16,7 +16,22 @@ Unsolicited: `{ type: 'ready' }`, `{ type: 'fatal', message }`. Bitmaps and pixe
 | `diag` | — | `{ heapBytes, probePtr, tracking, frames }` | 5 s |
 
 `Zone = { id, name, x, y, w, h, weight }` in standard-image pixels (working resolution).
-`FiveSResult = { alignMethod: 'orb'|'manual', matches, inliers, homography: number[9], thresholdUsed, otsu, zoneResults: [{ zoneId, status: 'ok'|'missing'|'misplaced', changeRatio, matchScore, offset: [dx,dy]|null }], score, okCount, total, warnings: string[] }`.
+`FiveSResult = { alignMethod: 'orb'|'manual', matches, inliers, homography: number[9], thresholdUsed, otsu, zoneResults: ZoneResult[], score, okCount, total, warnings: string[] }`.
+
+`ZoneResult` (5S Snap engine v2, `public/js/cv/five-s.js` @ fb63b5b; the worker passes it through unchanged, verified in Chromium):
+
+| field | type | meaning |
+|---|---|---|
+| `zoneId` | string | the `Zone.id` |
+| `status` | `'ok'\|'missing'\|'misplaced'` | the judgment |
+| `reason` | `null\|'at-home-structure'\|'found-elsewhere'\|'color-mismatch'\|'changed-missing'` | `null`: ok, the zone barely changed. `'at-home-structure'`: ok, the zone changed but the tool's shape and color are still at home. `'found-elsewhere'`: misplaced, found elsewhere in the photo. `'color-mismatch'`: misplaced, the same shape is in the slot but the color is wrong (look-alike). `'changed-missing'`: missing. |
+| `changeRatio` | number 0..1 (3 dp) | changed fraction of the zone's valid pixels |
+| `matchScore` | number (3 dp) \| `null` | best color NCC of the whole-photo search; `null` when the zone is ok (no search ran) |
+| `offset` | `[dx, dy]` \| `null` | standard-image px from home to where the tool was found. **Set only when `reason === 'found-elsewhere'`**, otherwise `null` |
+| `homeScore` | number −1..1 (3 dp) | gray NCC of the standard tool at home (±`homeShift` px). `-1` = not measured (the search window was clipped) |
+| `colorDiff` | integer 0..200 | median CIE Lab ΔE over the tool pixels at home after the local lighting gain. `200` = no comparable pixels (or ΔE ≥ 200, clamped) |
+| `debug` | object | **only when `opts.debug` is true** (dev/tuning). Raw features, shape not part of the contract: do not use it in the UI or store it |
+
 Alignment failure: `ok: false`, `error.code = 'ALIGN_FAILED'` → the UI offers manual 4-corner alignment.
 
 ## Recovery

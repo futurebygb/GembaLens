@@ -286,3 +286,20 @@ contracts: plain-words conflict note for the page (in 5s-snap-v2-rules.md).
 needs: Otto (optional, finding 7) · Rio (reason copy, "not found" wording, conflict note + known limits on the page) · Vera.
 ```
 Routing: finding 7 is **deferred** (the sample board has no duplicate tools; changing the engine now would break the freeze) and listed as a known limit. Rio's items go to wave 5.
+
+**T1 Tess (wasm-expert), review of O1** → `public/js/worker/PROTOCOL.md` (ZoneResult table)
+```
+HANDOFF
+status: APPROVED, low-severity follow-ups
+summary: real-Chromium harness on sample photos only: no Wasm leak on success, ALIGN_FAILED or mid-loop throw paths
+  (HEAP8 flat at 128 MiB, probePtr not rising, 20 loops); all cv functions exist in vendored 4.13.0; ~557 ms median per
+  1280x860 audit (laptop budget 1.5 s OK; phones est. 1.8-2.6 s, not measured).
+findings (low): five-s.js:40/46 ch.get(i) not scoped; per-zone Mats held until compare() ends (peak heap); no zone input
+  validation (raw exception pointer as message); perf: resize before fill at :278; two full-res clones at :222-223.
+needs: Otto (scope fixes, nested per-zone scope, validate zones) · Vera (5S leak + throttled timing test) · Tess herself
+  (map numeric Emscripten throws to CV_EXCEPTION in cv-worker.js, needs approval) · Mira (who deleted tune overlays?)
+```
+Routing: the deleted `tune/result-*.jpg` are Vera's runner cleanup from V3 (asked for). Approved as wave 3b, after V3 ends so
+Vera's tune reproduction runs on unchanged code: O2 Otto memory/validation hardening **with no change in any verdict**
+(checked by re-running the tune set: every zone status must be identical) · T2 Tess CV_EXCEPTION mapping in cv-worker.js.
+Perf items deferred (not needed for correctness; listed as open).
