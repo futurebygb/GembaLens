@@ -342,3 +342,15 @@ needs: Vera - remove stale test.fail at five-s-v2.spec.mjs:55; optional export/i
 risks: zr.debug only when opts.debug; keep dev-only.
 ```
 Routing: both Vera items folded into V4.
+
+**O2 Otto (opencvjs-expert)** → `public/js/cv/five-s.js`, `public/samples/tune/TUNING.md`
+```
+HANDOFF
+status: DONE
+summary: Tess's three fixes: helper channel planes in a nested scope; one nested scope per zone; up-front zone check ->
+  Error code BAD_ZONE with a readable message. No DEFAULTS or decision logic touched.
+evidence: tune run before/after: predicted statuses, scores, zone details, warnings identical for all 30 images (only runAt,
+  ms, overlay names differ); 82.0%, MAE 1.43 both. AC-MEM-01/02 heap flat. Temp outputs deleted; eval never touched.
+needs: Vera (remove test.fail; BAD_ZONE test) · Rio (optional BAD_ZONE toast) · Tess (BAD_ZONE in PROTOCOL.md, already in T2).
+```
+**Final freeze (Mira):** `public/js/cv/five-s.js` is frozen at the commit below; this is the version run on the test set.

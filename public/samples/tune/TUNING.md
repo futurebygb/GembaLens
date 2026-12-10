@@ -88,3 +88,6 @@ The most sensitive key is tMatch upward. The correctly found moved screwdrivers 
 - A dark-gray look-alike of a light-gray tool (tune-09/14/26 wrench) is reported `missing`, not `color-mismatch`. In color it looks like an empty dark outline, and its shape NCC is 0.53–0.58 (below tHome).
 - Glare (68%) and the cool / far-away images are the weakest conditions.
 - Overfitting: 30 photos from one synthetic board with five tools. All new thresholds are round values on plateaus, except tMatch upward (see above). The tool-pixel threshold is adaptive (Otsu), not tuned. Expect the test-set number to be lower.
+
+## O2: hardening, verdicts identical (2026-12-10)
+Behaviour-neutral fixes from Tess's (wasm-expert) review of five-s.js: `grayWorld`/`applyGain` track every `ch.get(i)` in their own nested scope; each zone runs in a nested `GLScope.withScope`, so its Mats are freed per zone instead of at the end of `compare()`; zones are validated up front (x/y/w/h must be finite numbers, else an Error with code `BAD_ZONE`). No DEFAULTS or decision logic changed. Proof: `--set tune` before vs. after gave identical predicted statuses, reasons, scores, zone details, and warnings for all 30 images (only timing and overlay file names differed; one overlay spot-checked byte-identical); accuracy 82.0% and MAE 1.43 both times.

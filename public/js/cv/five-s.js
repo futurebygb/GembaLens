@@ -34,18 +34,38 @@
   function alignError(reason, extra) { var e = new Error(reason); e.name = 'AlignError'; e.code = 'ALIGN_FAILED'; e.details = extra || null; return e; }
 
   // Gray-world white balance (in place, RGBA): each channel scaled so its mean equals the overall mean.
-  function grayWorld(cv, rgba, t) {
+  // Both helpers run in their own nested scope, so the channel planes are freed on return (or throw).
+  function grayWorld(cv, rgba) {
     var m = cv.mean(rgba), avg = (m[0] + m[1] + m[2]) / 3;
-    var ch = t(new cv.MatVector()); cv.split(rgba, ch);
-    for (var i = 0; i < 3; i++) { var c = ch.get(i); c.convertTo(c, -1, avg / Math.max(m[i], 1), 0); ch.set(i, c); c.delete(); }
-    cv.merge(ch, rgba);
+    root.GLScope.withScope(function (t) {
+      var ch = t(new cv.MatVector()); cv.split(rgba, ch);
+      for (var i = 0; i < 3; i++) { var c = t(ch.get(i)); c.convertTo(c, -1, avg / Math.max(m[i], 1), 0); ch.set(i, c); }
+      cv.merge(ch, rgba);
+    });
   }
   // Per-channel gain (in place, 3 or 4 channels; alpha untouched).
-  function applyGain(cv, img, g, t) {
-    var ch = t(new cv.MatVector()); cv.split(img, ch);
-    for (var i = 0; i < 3; i++) { var c = ch.get(i); c.convertTo(c, -1, g[i], 0); ch.set(i, c); c.delete(); }
-    cv.merge(ch, img);
+  function applyGain(cv, img, g) {
+    root.GLScope.withScope(function (t) {
+      var ch = t(new cv.MatVector()); cv.split(img, ch);
+      for (var i = 0; i < 3; i++) { var c = t(ch.get(i)); c.convertTo(c, -1, g[i], 0); ch.set(i, c); }
+      cv.merge(ch, img);
+    });
   }
+
+  // Zone geometry must be finite numbers; a NaN/undefined would otherwise reach OpenCV and escape as a
+  // raw C++ exception pointer. Throws a normal Error with code 'BAD_ZONE'.
+  function checkZones(zones) {
+    if (!Array.isArray(zones)) throw zoneError('Zones must be a list.', null);
+    zones.forEach(function (z, i) {
+      if (!z || typeof z !== 'object') throw zoneError('Zone ' + (i + 1) + ' is not a valid zone.', { index: i });
+      ['x', 'y', 'w', 'h'].forEach(function (k) {
+        if (typeof z[k] !== 'number' || !isFinite(z[k])) {
+          throw zoneError('Zone "' + (z.name || z.id || i + 1) + '" has an invalid ' + k + ' (' + (typeof z[k] === 'string' ? JSON.stringify(z[k]) : String(z[k])) + '); x, y, w and h must be finite numbers.', { index: i, zoneId: z.id, key: k });
+        }
+      });
+    });
+  }
+  function zoneError(msg, extra) { var e = new Error(msg); e.name = 'ZoneError'; e.code = 'BAD_ZONE'; e.details = extra; return e; }
 
   // Gray + CLAHE: lighting-normalized single channel used for features and the diff.
   function normGray(cv, rgba, clahe, t) {
@@ -122,7 +142,7 @@
   }
 
   /* Per-zone appearance check at home. All pixel loops are plain JS over zone-sized windows; the Mats
-   * it creates are tracked by t (deleted when compare() returns). Typed-array views of Mat data are
+   * it creates are tracked by t (the caller's per-zone scope, deleted when that zone is done). Typed-array views of Mat data are
    * re-read after every OpenCV allocation (heap growth detaches them). */
   function homeCheck(cv, S, r, o, t, k7) {
     var W = S.W, H = S.H, x = r.x, y = r.y, w = r.width, h = r.height;
@@ -216,11 +236,12 @@
   function compare(cv, p) {
     var o = Object.assign({}, DEFAULTS, p.opts || {});
     var W = p.std.width, Hh = p.std.height, aW = p.aud.width, aH = p.aud.height;
+    checkZones(p.zones);
     return root.GLScope.withScope(function (t) {
       var warnings = [];
       var stdRGBA = t(cv.matFromImageData(p.std)), audRGBA = t(cv.matFromImageData(p.aud));
       var audBal = t(audRGBA.clone()), stdBal = t(stdRGBA.clone());
-      grayWorld(cv, stdBal, t); grayWorld(cv, audBal, t);
+      grayWorld(cv, stdBal); grayWorld(cv, audBal);
       var clahe = t(new cv.CLAHE(o.claheClip, new cv.Size(8, 8)));
       var stdG = normGray(cv, stdBal, clahe, t), audG = normGray(cv, audBal, clahe, t);
 
@@ -266,7 +287,7 @@
       cv.cvtColor(stdRGBA, stdB, cv.COLOR_RGBA2RGB); cv.cvtColor(alignedRGBA, audB, cv.COLOR_RGBA2RGB);
       cv.GaussianBlur(stdB, stdB, new cv.Size(5, 5), 0); cv.GaussianBlur(audB, audB, new cv.Size(5, 5), 0);
       var ms = cv.mean(stdB, valid), ma = cv.mean(audB, valid);
-      applyGain(cv, audB, [0, 1, 2].map(function (c) { return Math.min(4, Math.max(0.25, ms[c] / Math.max(ma[c], 1))); }), t);
+      applyGain(cv, audB, [0, 1, 2].map(function (c) { return Math.min(4, Math.max(0.25, ms[c] / Math.max(ma[c], 1))); }));
       var stdGr = t(new cv.Mat()), audGr = t(new cv.Mat());
       cv.cvtColor(stdB, stdGr, cv.COLOR_RGB2GRAY); cv.cvtColor(audB, audGr, cv.COLOR_RGB2GRAY);
       var sc = o.matchScale, sW = Math.max(1, Math.round(W * sc)), sH = Math.max(1, Math.round(Hh * sc));
@@ -283,14 +304,15 @@
 
       // 5) zones
       var zoneResults = [], wSum = 0, wOk = 0, okCount = 0;
-      p.zones.forEach(function (z) {
+      // each zone runs in its own nested scope (u): its Mats are freed before the next zone starts
+      p.zones.forEach(function (z) { root.GLScope.withScope(function (u) {
         var r = clampRect(z.x, z.y, z.w, z.h, W, Hh), x = r.x, y = r.y, w = r.width, h = r.height;
         var rr = new cv.Rect(x, y, w, h);
-        var zb = t(bin.roi(rr)), zv = t(valid.roi(rr));
+        var zb = u(bin.roi(rr)), zv = u(valid.roi(rr));
         var validPx = cv.countNonZero(zv);
         var changeRatio = cv.countNonZero(zb) / Math.max(validPx, 1);
         if (validPx < 0.5 * w * h) warnings.push('Zone "' + z.name + '" is partly outside the audit photo.');
-        var hc = homeCheck(cv, S, r, o, t, k7);
+        var hc = homeCheck(cv, S, r, o, u, k7);
         var tOk = z.tOk || o.tOk, tMatch = z.tMatch || o.tMatch;
         var shapeHome = hc.homeScore >= o.tHome, colorOk = hc.colorDiff <= o.tColor;
         var status, reason = null, matchScore = null, offset = null, found = null;
@@ -300,11 +322,11 @@
           // search the standard tool box in the whole aligned photo (color NCC, reduced size), home excluded
           var bb = hc.bb;
           var tr = clampRect(bb.x * sc, bb.y * sc, Math.max(4, bb.width * sc), Math.max(4, bb.height * sc), sW, sH);
-          var tpl = t(stdS.roi(new cv.Rect(tr.x, tr.y, tr.width, tr.height))), res = t(new cv.Mat());
+          var tpl = u(stdS.roi(new cv.Rect(tr.x, tr.y, tr.width, tr.height))), res = u(new cv.Mat());
           cv.matchTemplate(audP, tpl, res, cv.TM_CCOEFF_NORMED);
           var ex = o.movedFrac * Math.max(w, h) * sc;
           var hr = clampRect(tr.x + P - ex, tr.y + P - ex, 2 * ex + 1, 2 * ex + 1, res.cols, res.rows);
-          var home = t(res.roi(new cv.Rect(hr.x, hr.y, hr.width, hr.height))); home.setTo(new cv.Scalar(-1));
+          var home = u(res.roi(new cv.Rect(hr.x, hr.y, hr.width, hr.height))); home.setTo(new cv.Scalar(-1));
           var mm = cv.minMaxLoc(res);
           matchScore = isFinite(mm.maxVal) ? Math.round(mm.maxVal * 1000) / 1000 : 0;
           found = [Math.round((mm.maxLoc.x - P) / sc - bb.x), Math.round((mm.maxLoc.y - P) / sc - bb.y)];
@@ -318,7 +340,7 @@
           homeScore: Math.round(hc.homeScore * 1000) / 1000, colorDiff: hc.colorDiff };
         if (o.debug) zr.debug = { home: hc.homeScore, dE: hc.colorDiff, sh: hc.shift, tf: hc.toolFrac, th: hc.thTool, aRelL: hc.audRelL, aC: hc.audChroma, sRelL: hc.stdRelL, sC: hc.stdChroma, found: found, fs: matchScore };
         zoneResults.push(zr);
-      });
+      }); });
 
       // 6) aligned RGBA out (copied before the Mats are deleted)
       var out = new ImageData(new Uint8ClampedArray(alignedRGBA.data), W, Hh);
