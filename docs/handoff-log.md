@@ -253,3 +253,24 @@ evidence: five-s + mobile specs 12/12 on chromium, mobile-pixel, mobile-iphone.
 needs: none   risks: rest of e2e not run by Rio (covered by Vera's full run in wave 6).
 ```
 Review: Vera's root-cause analysis (V2) is the review of this fix; full suite re-run is in wave 6.
+
+**O1 Otto (opencvjs-expert)** → `public/js/cv/five-s.js`, `public/samples/tune/TUNING.md`
+```
+HANDOFF
+status: DONE
+summary: (a) lighting-robust "tool at home": gray NCC shape match (±16 px) AND median Lab ΔE color check after local lighting
+  gain; OK only if both pass. (b) color look-alike -> misplaced, reason 'color-mismatch', offset null. Plus padded whole-photo
+  search for moved tools. Tool pixels per zone by Otsu (not tuned). TUNE ONLY: 47.3% -> 82.0% zones, MAE 32.86 -> 1.43.
+  eval/ never opened, listed or run.
+contracts: zoneResult adds reason, homeScore, colorDiff. New DEFAULTS tHome 0.6, tColor 25, homeShift 16, toolDE 0 (Otsu),
+  emptyL 0.5, emptyChroma 12, minAreaRatio 0.5, maxAreaRatio 2.0; matchScale 0.5 -> 0.25.
+needs: Mira - maxAreaRatio 2 -> 4? (tune 86.7%) · Mira - tune truth labels look-alike as missing vs Kai's misplaced rule ·
+  Tess - PROTOCOL.md fields · Rio - color-mismatch note in UI · Vera - single eval run, stale tune overlays, 5S heap check.
+risks: overfitting (30 photos, one board); tMatch fragile upward (76% at 0.72); moved-tool recall 14/29; glare weakest.
+```
+**Decisions (Mira):**
+- **maxAreaRatio stays 2.0.** It would change the documented alignment sanity rule (docs/03), and it is outside the two fixes the user asked for. Logged as a candidate for a later version, to be tested on a fresh set.
+- **Ground truth is not edited.** The test set's right answers stay exactly as they were for v1, so v1 vs v2 compare on the same answers. Where Kai's look-alike rule (Out of place) disagrees with a truth label, the zone counts as wrong and the page says so. The tuning set's labels stay as Vera wrote them (Otto already tuned against them).
+- Settings are **frozen** as of this entry; no further change to five-s.js DEFAULTS before the test run.
+
+## Wave 3: peer review of O1 (parallel)
