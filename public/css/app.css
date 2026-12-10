@@ -178,3 +178,7 @@ progress::-moz-progress-bar { background: var(--tint-fill); }
   body { background: #fff; color: #000; }
   .card { border: 0; padding: 0; }
 }
+
+/* wide tables scroll inside their own box on phones */
+.table-scroll { overflow-x: auto; max-width: 100%; }
+.table-scroll:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }

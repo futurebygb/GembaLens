@@ -416,3 +416,20 @@ needs (non-blocking): Rio - map remaining spaghetti.js:104 error codes to fixed 
   message · Quill - knowledge gap on worker CSP 'unsafe-eval' and the error details contract.
 ```
 Routing: re-check of the page goes to Juno after R3. Non-blocking hygiene items recorded as open (not in scope; engine stays frozen).
+
+**R3 Rio (frontend-web-engineer)** → `public/how-it-works.html` (Test results v1 vs v2), `public/css/app.css` (`.table-scroll`), `README.md`
+```
+HANDOFF
+status: DONE
+summary: section rewritten: what was tested, method (Kai's paragraph verbatim + tuning-set sentence), what changed, v1/v2
+  table, two confusion tables, by-condition table, failures eval-14 and eval-26 with images, conflict note, honesty notes +
+  data links; v1 failures reduced to a footnote. README: v1 vs v2, method, failures, known limits, AC-UX-02 fixed.
+evidence: mobile spec 8/8; no horizontal overflow at 390 and 1280 px (Mira viewed the 390 px screenshot: tables scroll in
+  their own region, figures fit).
+contracts: data-eval keys v1-*/v2-* (accuracy, zonesRight, accuracyExcl, mae, allRight, alignFailures, ms), images, zones,
+  conflictZones; table#confusion-v1/-v2, #eval-compare, #eval-conditions; figure#failure-eval-14/-26.
+needs: Vera - update tests/unit/eval-results.test.mjs to these contracts.
+```
+## Wave 6: reviews of the page + final tests (parallel)
+Dispatched: V5 Vera (unit test + stubbed error-copy test + full npm test) · K3 Kai (honesty review of the page) ·
+W1 Wren (copy + accessibility review of the page) · J2 Juno (re-check page/README for CSP + claims).
