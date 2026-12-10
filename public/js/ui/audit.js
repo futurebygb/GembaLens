@@ -62,6 +62,19 @@ export async function renderAudit(root, { id }) {
     try { audit = await decodePhoto(blob); } catch (e) { showBanner({ text: e.message, kind: 'error' }); return; }
     run(null);
   }
+  // Friendly copy for engine errors. `details.what` (CV_EXCEPTION) is dev-only and never shown.
+  function friendlyCompareError(e) {
+    if (e.code === 'TIMEOUT' || e.code === 'RESTARTED') return 'This took too long, so the vision engine was restarted.';
+    if (e.code === 'CV_EXCEPTION') return 'The vision engine hit an internal error. Try again, or line the photos up by hand.';
+    if (e.code === 'BAD_ZONE') {
+      const d = e.details || {};
+      const z = (d.zoneId && std.zones.find((q) => q.id === d.zoneId)) || (Number.isInteger(d.index) ? std.zones[d.index] : null);
+      const name = z && typeof z.name === 'string' && z.name.trim() ? z.name.trim() : '';
+      return name ? `Zone “${name}” has an invalid size or position. Open the standard and redraw it.`
+        : 'A zone has an invalid size or position. Open the standard and redraw it.';
+    }
+    return 'Something went wrong while checking the photo. Try again.';
+  }
   async function run(manual) {
     clear(work); cancelled = false;
     const prog = progress(engine.state === 'ready' ? 'Aligning photo…' : 'Preparing engine…'); prog.indeterminate();
@@ -78,7 +91,7 @@ export async function renderAudit(root, { id }) {
       clear(work);
       if (e.code === 'ALIGN_FAILED') manualAlign(e.message);
       else work.append(h('div', { class: 'card error-state', role: 'alert' },
-        h('p', { text: e.code === 'TIMEOUT' || e.code === 'RESTARTED' ? 'This took too long, so the vision engine was restarted.' : `Something went wrong: ${e.message}` }),
+        h('p', { text: friendlyCompareError(e) }),
         h('button', { class: 'btn btn-primary', text: 'Try again', onclick: () => run(manual) })));
     }
   }

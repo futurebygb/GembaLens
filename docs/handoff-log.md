@@ -371,3 +371,14 @@ Routing: BAD_ZONE details are {index, zoneId, key} (from O2). Wave 4 dispatched 
 test fixes) · R2 Rio (friendly error messages in audit.js). Error-path changes do not affect any verdict.
 
 ## Wave 4: the single test-set run
+
+**R2 Rio (frontend-web-engineer)** → `public/js/ui/audit.js`, `public/js/ui/spaghetti.js`
+```
+HANDOFF
+status: DONE
+summary: friendly copy for CV_EXCEPTION and BAD_ZONE (zone name via textContent, details.what never shown); other codes get a
+  generic message instead of the raw engine text; ALIGN_FAILED unchanged. five-s + mobile specs 12/12.
+needs: Vera - stubbed-error test asserting the copy and that details.what is not in the DOM.
+risks: other screens still show e.message for DB/import errors (user-readable; left alone).
+```
+Routing: Vera's error-copy test goes into wave 6 (she is busy with the single test-set run).

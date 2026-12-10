@@ -101,7 +101,7 @@ export async function renderSpaghetti(root, { id }) {
       finish({ raw, end, cal, w, hh, source: 'upload' });
     } catch (e) {
       engine.call('track:cancel').catch(() => {});
-      card.remove(); stage.prepend(errorCard(e.code === 'TIMEOUT' || e.code === 'RESTARTED' ? 'This took too long, so the vision engine was restarted.' : e.message));
+      card.remove(); stage.prepend(errorCard(e.code === 'TIMEOUT' || e.code === 'RESTARTED' ? 'This took too long, so the vision engine was restarted.' : e.code === 'CV_EXCEPTION' ? 'The vision engine hit an internal error. Try again.' : e.message));
     }
   }
 
