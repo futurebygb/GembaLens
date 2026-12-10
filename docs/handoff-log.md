@@ -177,3 +177,23 @@ README with run/test/deploy steps and this summary. Nothing ships without QA res
 
 ## Sources
 [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) · [Netlify headers](https://docs.netlify.com/manage/routing/headers/) · [OpenCV.js 4.13.0](https://docs.opencv.org/4.13.0/d5/d10/tutorial_js_root.html)
+
+---
+
+# Hand-off log: 5S Snap v2 accuracy work (2026-12-10)
+
+Owner: Mira (orchestrator), running as the main session **with** the Agent tool this time. Every task below was dispatched to a real expert subagent; the HANDOFF blocks are quoted (shortened) from their replies.
+
+Goal: improve 5S Snap accuracy the honest way (tune only on a new, separate tuning set), freeze, then run the existing 27-photo test set exactly once.
+
+## Plan
+| Wave | Tasks (owner) | Depends on |
+|---|---|---|
+| 1 | V1 tuning-set generator + `public/samples/tune/` + tune runner (Vera) · V2 fix/quarantine AC-UX-02 (Vera, 2nd instance, disjoint files) · K1 Lean meaning of the two fixes + plain-words method note (Kai) | none |
+| 2 | O1 implement fix (a) structure check and (b) color check in `public/js/cv/five-s.js`, tune on tuning set only (Otto) | V1 |
+| 3 | Peer review: T1 memory/perf review of O1 (Tess) · V3 review O1 against the tuning set + freeze check (Vera) | O1 |
+| 4 | V4 freeze settings, run the 27-photo test set once, record v2 results (Vera) | 3 |
+| 5 | R1 "Test results" v1 vs v2 on How it works (Rio) with copy review (Wren, Kai) | V4, K1 |
+| 6 | V5 full `npm test` (Vera) · J1 privacy/security go (Juno) · push (Mira) | 5 |
+
+Separation rule given to every expert: nobody tuning (Otto, Vera in V1/V3) may open `public/samples/eval/**` or the v1 numbers. Only V4 touches the test set, once.
