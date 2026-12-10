@@ -16,6 +16,8 @@ Owner: Juno (privacy-security-reviewer). These rules are release gates.
 | PRIV-06 | User text is rendered with `textContent` (no HTML sinks); no `eval`. | Static audit. |
 | PRIV-07 | Headers: CSP without `unsafe-inline`/`unsafe-eval`, `wasm-unsafe-eval` allowed, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `nosniff`, `no-referrer`. | `_headers` lint. |
 | PRIV-08 | Export files contain only what the user saved (standard photos, audit thumbnails/overlays, numbers). They never contain video. | Test on the exported JSON. |
+| PRIV-09 | Memory mode ("Continue without saving", `session` in `public/js/ui/storage-ui.js`) keeps data in JS memory only: never in IndexedDB, localStorage or sessionStorage, gone on tab close. Spaghetti shows no Save button in this mode. | grep for web storage APIs in `public/js`; `tests/e2e/mobile-storage.spec.mjs`. |
+| PRIV-10 | Error "Details:" lines show only a DOMException/code name (or a short message of at most 80 characters), never user data. The only test hook, `window.__GL_TEST_FAIL_STORAGE`, makes saves fail and exposes nothing. The storage probe writes 4 constant bytes to the scratch DB `gembalens-probe` and deletes it. | Code review of `errName`, `storageStatus`; `.style.setProperty` only (CSSOM, allowed by `style-src 'self'`); no `style=` attributes. |
 
 Note on photos: 5S standard and audit photos are workplace photos the user chooses to save. If a person appears in one, it is stored like any other photo the user saved; the UI asks users to photograph the area without people.
 

@@ -649,3 +649,14 @@ risks: no Undo for zone removal; two-button bar wraps to ~92 px; toast role=stat
 ## Wave 3: reviews + UI tests (parallel)
 Dispatched: D3 Dana reviews Rio's save paths + memory store · W3 Wren reviews screens against the spec · T4 Tess reviews
 image prep (engine input unchanged) · J3 Juno privacy/security of the new data path · V7 part 2 Vera writes the UI flow specs.
+
+**J3 Juno (privacy-security-reviewer)** → `docs/privacy.md` (PRIV-09 memory mode never persists; PRIV-10 error details, test hook, probe, CSSOM)
+```
+HANDOFF
+status: GO (condition: full Chromium + WebKit suite green on the release candidate)
+summary: no frames/faces; images stored are the user's 5S photos only; assertNoPixels still guards paths; memory mode is an
+  in-module Map (gone on tab close); probe writes 4 constant bytes to a scratch DB and deletes it; test flag only makes
+  writes fail (keep, don't extend); error details are names only, rendered via textContent; no new network; CSP holds
+  (CSSOM only); largest file 8.05 MB.
+needs: Mira (confirm green suite) · Rio (optional guard in h() against a style string attribute).
+```
