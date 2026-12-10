@@ -752,3 +752,16 @@ risks: the iOS <17.2 imageOrientation behaviour is unverified; the offscreen-vid
 ```
 Routing (Mira): R6 contracts forwarded to Vera (V7 part 2 resumed, final runs approved). J4 Juno dispatched in parallel
 (touches only docs/privacy.md) to re-check the new in-memory path. The R6 code waits uncommitted until the suite is green.
+
+**J4 Juno (privacy-security-reviewer)**: R6 re-review of 8d2caf7 → docs/privacy.md (PRIV-09: session-only areas and standards; PRIV-10: recheckStorage and the h() style throw; release audit log)
+```
+HANDOFF
+status: DONE · decision: GO (on condition that the full Chromium + WebKit suite is green)
+summary: Session-only areas and standards (`mem-` ids) stay in the session Maps. No db.save* call is reachable for them.
+  There is no localStorage, sessionStorage or Cache API use. The probe touches only gembalens-probe and cleans up after
+  itself. No inline style or script was added. The camera is still released. No frames, faces or MediaRecorder.
+findings: Low: the db.save* functions do not reject `mem-` ids themselves; only the UI guards stop them.
+  Info: session-only areas are not exported (correct).
+needs: Dana (optional db guard) · Vera (full suite; optionally check that no `mem-` record is persisted).
+```
+Routing (Mira): D4 Dana dispatched for the db guard (public/js/db/** + unit test; no overlap with Vera's e2e files).
