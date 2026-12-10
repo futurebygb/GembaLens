@@ -6,6 +6,7 @@ export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
+    if (k === 'style' && typeof v === 'string') throw new Error('h(): use classes, not a style string (the page CSP blocks inline styles)');
     if (k === 'class') el.className = v;
     else if (k === 'text') el.textContent = v;
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
@@ -122,7 +123,7 @@ export function toast(text, ms = 4000) {
   if (!host) return;
   host.replaceChildren();
   let timer = null, over = false;
-  const t = h('p', { class: 'toast', role: 'status', text, onclick: () => t.remove() });
+  const t = h('p', { class: 'toast', 'aria-hidden': 'true', text, onclick: () => t.remove() });   // announce() above is the one spoken channel
   const arm = () => { clearTimeout(timer); timer = setTimeout(() => { if (over) arm(); else t.remove(); }, ms); };
   t.addEventListener('pointerenter', () => { over = true; }); t.addEventListener('pointerleave', () => { over = false; });
   host.append(t); arm();
@@ -137,9 +138,9 @@ export function actionBar({ status = '', actions = [], statusId = 'action-status
   const statusEl = h('p', { class: 'action-status', id: statusId, ...(live ? { role: 'status', 'aria-live': 'polite' } : {}), text: status });
   const el = h('div', { class: 'action-bar', role: 'region', 'aria-label': 'Actions' }, statusEl, h('div', { class: 'action-buttons' }, actions));
   el.statusEl = statusEl;
-  el.setStatus = (t) => { if (statusEl.textContent !== t) statusEl.textContent = t; };
+  el.setStatus = (t, reason = false) => { statusEl.classList.toggle('is-reason', !!reason); if (statusEl.textContent !== t) statusEl.textContent = t; };
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => root.style.setProperty('--action-bar-h', `${el.isConnected && el.offsetParent !== null ? Math.ceil(el.getBoundingClientRect().height) : 0}px`)).observe(el);
+    new ResizeObserver(() => root.style.setProperty('--action-bar-h', `${el.isConnected && !el.hidden && el.getClientRects().length ? Math.ceil(el.getBoundingClientRect().height) : 0}px`)).observe(el);
   }
   return el;
 }

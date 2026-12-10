@@ -3,7 +3,7 @@
 import { h, clear, announce, showBanner, clearBanner, actionBar, toast, setOn, isOff, statusBadge, labelPicker, progress, fmtDate, labelText, dialog } from './dom.js';
 import * as db from '../db/db.js';
 import { decodePhoto, toJpeg, thumbnail, fetchSample, blobImg } from './images.js';
-import { session, COPY, loadArea, orFallback, reportSaveFailure } from './storage-ui.js';
+import { session, COPY, loadArea, orFallback, reportSaveFailure, recheckStorage, inMemory, NOT_SAVED_STATUS } from './storage-ui.js';
 import { engine } from './engine.js';
 import { drawZones } from './charts.js';
 
@@ -34,6 +34,14 @@ function methodNote(r) {
   return r.alignMethod === 'manual' ? 'Aligned by hand (4 landmarks).' : `Aligned automatically: ${r.inliers} of ${r.matches} matching points agreed.`;
 }
 
+/** Both bitmaps, or neither: if one createImageBitmap rejects, the one that succeeded is closed. */
+async function bitmapsOf(a, b) {
+  const rs = await Promise.allSettled([createImageBitmap(a), createImageBitmap(b)]);
+  const bad = rs.find((x) => x.status === 'rejected');
+  if (bad) { rs.forEach((x) => { if (x.status === 'fulfilled') x.value.close(); }); throw bad.reason; }
+  return rs.map((x) => x.value);
+}
+
 export async function renderAudit(root, { id }) {
   const wa = await loadArea(id);
   let std = wa && await orFallback(() => db.getActiveStandard(id), null), memStd = null;
@@ -48,6 +56,7 @@ export async function renderAudit(root, { id }) {
   const stdImg = memStd ? { blob: memStd.image.blob } : await db.getImage(std.imageId);
   const stdPhoto = await decodePhoto(stdImg.blob, Math.max(std.width, std.height));
   let audit = null, isSample = false, cancelled = false;
+  recheckStorage(id).catch(() => {});                           // memory mode is not sticky: storage may be back
 
   const body = h('div', { class: 'stack' }); root.append(body);
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'aud-file', class: 'visually-hidden', onchange: () => fileInput.files[0] && start(fileInput.files[0], false) });
@@ -81,14 +90,15 @@ export async function renderAudit(root, { id }) {
     }
     return 'Something went wrong while checking the photo. Try again.';
   }
+  const focusChooser = () => chooser.querySelector('input[type=file], button')?.focus();   // the first chooser control (labels are not focusable; their file input is)
   async function run(manual) {
     clear(work); cancelled = false;
     const prog = progress(engine.state === 'ready' ? 'Aligning photo…' : 'Preparing engine…'); prog.indeterminate();
-    const cancel = h('button', { class: 'btn', text: 'Cancel', onclick: () => { cancelled = true; clear(work); toast('Audit cancelled'); } });
+    const cancel = h('button', { class: 'btn', text: 'Cancel', onclick: () => { cancelled = true; clear(work); toast('Audit cancelled'); focusChooser(); } });
     work.append(h('div', { class: 'card' }, prog, cancel)); announce('Checking the audit photo');
     try {
       await engine.start(); prog.indeterminate(manual ? 'Checking zones…' : 'Aligning photo and checking zones…');
-      const [s, a] = await Promise.all([createImageBitmap(stdPhoto.canvas), createImageBitmap(audit.canvas)]);
+      const [s, a] = await bitmapsOf(stdPhoto.canvas, audit.canvas);
       const r = await engine.call('5s:compare', { std: s, aud: a, zones: std.zones, manual }, [s, a]);
       if (cancelled) return;
       showResult(r);
@@ -111,7 +121,7 @@ export async function renderAudit(root, { id }) {
     const ctx = canvas.getContext('2d');
     ctx.putImageData(new ImageData(new Uint8ClampedArray(r.alignedPixels), r.alignedWidth, r.alignedHeight), 0, 0);
     drawZones(ctx, std.zones, r.zoneResults, { scale: r.alignedWidth / 900 });
-    const memory = session.storageUnavailable;
+    const memory = inMemory(id) || std.id === 'session';
     const picker = memory ? null : labelPicker('audit-label', defaultLabel);
     const saveBtn = memory ? null : h('button', { class: 'btn btn-primary', id: 'save-audit', type: 'button', 'aria-describedby': 'action-status', text: 'Save audit', onclick: async () => {
       if (isOff(saveBtn)) return;
@@ -125,16 +135,16 @@ export async function renderAudit(root, { id }) {
           score: r.score, okCount: r.okCount, total: r.total, thumb, overlay, sample: isSample });
         clearBanner('storage'); toast('Audit saved'); location.hash = `#/area/${id}/audit/${rec.id}`;
       } catch (e) {
-        const f = reportSaveFailure(e, { retry: () => saveBtn.click() });
+        const f = reportSaveFailure(e, { retry: () => saveBtn.click(), bar });
         if (f.unavailable) { showResult(r); return; }                  // switch this result to memory mode
-        setOn(saveBtn, true); saveBtn.textContent = 'Save audit'; bar.setStatus(`5S Snap score ${r.score}%`);
+        setOn(saveBtn, true); saveBtn.textContent = 'Save audit'; bar.setStatus(NOT_SAVED_STATUS, true);
       }
     } });
     const bar = actionBar({ status: memory ? COPY.noSave : `5S Snap score ${r.score}%`, actions: [
-      r.alignMethod === 'orb' ? h('button', { class: 'btn btn-plain', type: 'button', text: 'Align by hand instead', onclick: () => manualAlign(null) }) : null,
-      memory ? h('button', { class: 'btn btn-primary', id: 'another-audit', type: 'button', text: 'Run another audit', onclick: () => { clear(work); chooser.querySelector('.btn')?.focus(); } }) : saveBtn] });
+      memory ? h('button', { class: 'btn btn-primary', id: 'another-audit', type: 'button', text: 'Run another audit', onclick: () => { clear(work); focusChooser(); } }) : saveBtn] });
     work.append(h('section', { class: 'card result', 'aria-labelledby': 'res-h' },
-      h('h2', { id: 'res-h', text: 'Result' }), scoreBlock(r),
+      h('h2', { id: 'res-h', tabindex: '-1', text: 'Result' }), scoreBlock(r),
+      r.alignMethod === 'orb' ? h('p', { class: 'result-help' }, h('button', { class: 'btn btn-link', id: 'align-by-hand', type: 'button', text: "Doesn't look right? Align by hand", onclick: () => manualAlign(null) })) : null,
       h('div', { class: 'canvas-wrap' }, canvas),
       h('p', { class: 'card-meta', text: methodNote(r) }),
       r.warnings.length ? h('ul', { class: 'warnings' }, r.warnings.map((w) => h('li', { text: w }))) : null,
@@ -142,6 +152,8 @@ export async function renderAudit(root, { id }) {
       h('p', { class: 'footnote', text: FOOTNOTE }),
       picker ? h('div', { class: 'row wrap' }, picker) : null), bar);
     announce(`5S Snap score ${r.score} percent. ${r.okCount} of ${r.total} zones OK.`);
+    const rh = document.getElementById('res-h');                    // bring the result into view: it must not hide behind the chooser
+    if (rh) { rh.focus({ preventScroll: true }); rh.scrollIntoView({ block: 'start' }); }
   }
 
   function manualAlign(reason) {
@@ -173,11 +185,11 @@ export async function renderAudit(root, { id }) {
       if (isOff(go)) { (filled('std') < 4 ? cs : ca).focus(); return; }
       run({ stdPts: pts.std.map((p) => [p[0], p[1]]), audPts: pts.aud.map((p) => [p[0], p[1]]) });
     } });
-    const bar = actionBar({ statusId: 'align-hint', live: true, status: '', actions: [h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => { clear(work); toast('Audit cancelled'); } }), go] });
+    const bar = actionBar({ statusId: 'align-hint', live: true, status: '', actions: [h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => { clear(work); toast('Audit cancelled'); focusChooser(); } }), go] });
     function update() {
       const S = filled('std'), A = filled('aud'), n = Math.min(S, A), ready = S === 4 && A === 4;
       setOn(go, ready);
-      bar.setStatus(override || (ready ? 'Ready: check zones' : `Tap the same 4 corners on both photos to continue (${n} of 4)${S !== A ? `. Standard ${S}, Audit ${A}.` : ''}`));
+      bar.setStatus(override || (ready ? 'Ready: check zones' : `Tap the same 4 corners on both photos to continue (${n} of 4)${S !== A ? `. Standard ${S}, Audit ${A}.` : ''}`), !ready);
     }
     function fields() {
       clear(coordBox);

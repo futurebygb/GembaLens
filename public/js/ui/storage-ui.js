@@ -14,7 +14,31 @@ export const COPY = {
 };
 
 /** Session-only state. `standards` holds { image, thumb, zones, sample } per work area while storage is unavailable. */
-export const session = { storageUnavailable: false, standards: new Map(), names: new Map() };
+export const session = { storageUnavailable: false, standards: new Map(), names: new Map(), areas: new Map() };
+/** `areas` holds session-only work areas ({ id, name }) created while the library can't be opened. They are never written to disk. */
+export const isSessionArea = (id) => session.areas.has(id);
+/** True when this work area's results can't be saved: storage unavailable, or the area itself exists only in this tab. */
+export const inMemory = (id) => session.storageUnavailable || session.areas.has(id);
+export const NOT_SAVED_STATUS = 'Not saved. Details at the top of the page.';
+const reducedMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const bannerShown = () => !!document.querySelector('#banners [data-banner="storage"]');
+
+/**
+ * Re-probe storage (it can come back, e.g. after the user leaves a private tab policy or frees space).
+ * Available again → leave memory mode and remove the storage banner. Still unavailable → keep the (warning) banner.
+ * Session-only work areas always stay in memory mode. Returns true when saving to the library is possible.
+ */
+export async function recheckStorage(id = null) {
+  if (id && session.areas.has(id)) return false;
+  let st;
+  try { st = await db.storageStatus(); } catch { return !session.storageUnavailable; }
+  if (st.available) {
+    if (session.storageUnavailable) { session.storageUnavailable = false; clearBanner('storage'); }
+    return true;
+  }
+  if (bannerShown()) session.storageUnavailable = true; else showUnavailable('warning');
+  return false;
+}
 
 /** Real error name for the "Details:" line: domName, else a non-generic name, else code, else a short message. */
 export function errName(e) {
@@ -32,17 +56,24 @@ export function showUnavailable(kind = 'error') {
 }
 
 /** Show the right banner for a failed save. Returns { unavailable } so the caller can switch to memory mode. */
-export function reportSaveFailure(e, { retry = null } = {}) {
+export function reportSaveFailure(e, { retry = null, bar = null } = {}) {
   console.error('[save failed]', errName(e), e);
-  if (e && e.code === 'STORAGE_UNAVAILABLE') { showUnavailable('error'); return { unavailable: true }; }
-  const action = retry ? { label: 'Try again', onclick: () => { clearBanner('storage'); retry(); } } : null;
-  const quota = e && e.code === 'QUOTA';
-  showBanner({ id: 'storage', kind: 'error', text: quota ? COPY.quota : COPY.failed, details: `Details: ${errName(e)}`, action });
-  return { unavailable: false };
+  let banner;
+  if (e && e.code === 'STORAGE_UNAVAILABLE') { showUnavailable('error'); banner = document.querySelector('#banners [data-banner="storage"]'); }
+  else {
+    const action = retry ? { label: 'Try again', onclick: () => { clearBanner('storage'); retry(); } } : null;
+    const quota = e && e.code === 'QUOTA';
+    banner = showBanner({ id: 'storage', kind: 'error', text: quota ? COPY.quota : COPY.failed, details: `Details: ${errName(e)}`, action });
+  }
+  // The banner sits at the top of the page: on a phone it is off-screen while the action bar is at the bottom.
+  if (banner && banner.scrollIntoView) banner.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  if (bar) bar.setStatus(NOT_SAVED_STATUS, true);
+  return { unavailable: !!(e && e.code === 'STORAGE_UNAVAILABLE'), banner };
 }
 
 /** Work area, tolerating an unavailable database (memory mode keeps the screens usable). */
 export async function loadArea(id) {
+  if (session.areas.has(id)) return session.areas.get(id);
   try {
     const wa = await db.getWorkArea(id);
     if (wa) session.names.set(id, wa.name);
@@ -58,5 +89,8 @@ export async function loadArea(id) {
 }
 /** Run a db read; on STORAGE_UNAVAILABLE return the fallback instead of throwing. */
 export async function orFallback(fn, fallback) {
-  try { return await fn(); } catch (e) { if (e && e.code === 'STORAGE_UNAVAILABLE') { session.storageUnavailable = true; return fallback; } throw e; }
+  try { return await fn(); } catch (e) {
+    if (e && e.code === 'STORAGE_UNAVAILABLE') { if (bannerShown()) session.storageUnavailable = true; else showUnavailable('warning'); return fallback; }
+    throw e;
+  }
 }

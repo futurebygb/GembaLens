@@ -66,7 +66,7 @@ onEngineStatus((state, info) => {
 });
 
 window.addEventListener('hashchange', route);
-getDB().catch((e) => {
+getDB().catch((e) => (e && e.code === 'STORAGE_UNAVAILABLE' ? new Promise((r) => setTimeout(r, 300)).then(() => getDB()).catch(() => { throw e; }) : Promise.reject(e))).catch((e) => {   // one retry before warning
   if (e && e.code === 'STORAGE_UNAVAILABLE') { console.error('[db]', e.domName || e.message); showUnavailable('warning'); }   // memory mode: the app keeps working unsaved
   else showBanner({ id: 'db', kind: 'error', text: e.message, action: { label: 'Reload', onclick: () => location.reload() } });
 });

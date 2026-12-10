@@ -4,25 +4,36 @@ export const WORK_MAX = 1280;
 export const STORE_MAX = 1600;
 export const OLD_BROWSER = 'This needs iOS 16.4 or newer (or another up-to-date browser).';
 
+/** Open the file as an ImageBitmap with its EXIF orientation applied. */
+async function openBitmap(blob) {
+  try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+  catch (e) {
+    // Retry without the option only when the browser rejects the option itself (TypeError).
+    // ASSUMPTION (not verified in this repo): engines that predate the imageOrientation option (believed to be Safari before 17.2; see the
+    // Safari 17.2 release notes, https://developer.apple.com/documentation/safari-release-notes/safari-17_2-release-notes, where I could not confirm the line) either reject it
+    // with a TypeError or ignore it and apply EXIF orientation themselves. Any other error (corrupt or unsupported file) is final.
+    if (!(e instanceof TypeError)) throw e;
+    return createImageBitmap(blob);
+  }
+}
+
 /** File/Blob → { canvas: OffscreenCanvas, width, height } at most WORK_MAX px on the long side. */
 export async function decodePhoto(blob, maxSide = WORK_MAX) {
   if (typeof OffscreenCanvas === 'undefined') throw new Error(OLD_BROWSER);
   let bmp;
-  try { bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
-  catch {
-    // Safari before 17.2 rejects the imageOrientation option (TypeError): retry without it (it applies EXIF itself).
-    try { bmp = await createImageBitmap(blob); }
-    catch { throw new Error("This file can't be opened as a photo. Try a JPEG or PNG."); }
-  }
-  const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-  const width = Math.max(1, Math.round(bmp.width * s)), height = Math.max(1, Math.round(bmp.height * s));
-  const canvas = new OffscreenCanvas(width, height);
-  canvas.getContext('2d').drawImage(bmp, 0, 0, width, height);
-  bmp.close();
-  return { canvas, width, height };
+  try { bmp = await openBitmap(blob); }
+  catch { throw new Error("This file can't be opened as a photo. Try a JPEG or PNG."); }
+  try {
+    const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const width = Math.max(1, Math.round(bmp.width * s)), height = Math.max(1, Math.round(bmp.height * s));
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, width, height);
+    return { canvas, width, height };
+  } finally { bmp.close(); }
 }
-/** Copy for storage: long side <= STORE_MAX, JPEG 0.85. The engine never sees this copy's re-encode choices (it decodes the stored image at its stored size). */
-export async function storedCopy(canvas, maxSide = STORE_MAX, quality = 0.85) {
+/** Copy for storage: long side <= STORE_MAX, JPEG 0.88. The engine DOES see the decoded stored JPEG at its stored size (the
+ *  audit decodes it again), so 0.88 is kept equal to the quality the published accuracy numbers were measured with. */
+export async function storedCopy(canvas, maxSide = STORE_MAX, quality = 0.88) {
   const s = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
   let src = canvas;
   if (s < 1) { src = new OffscreenCanvas(Math.round(canvas.width * s), Math.round(canvas.height * s)); src.getContext('2d').drawImage(canvas, 0, 0, src.width, src.height); }

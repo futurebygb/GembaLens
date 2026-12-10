@@ -2,6 +2,7 @@
 import { h, clear, dialog, fmtDate, fmtFt, labelText, announce, showBanner } from './dom.js';
 import * as db from '../db/db.js';
 import { blobImg } from './images.js';
+import { session, loadArea, orFallback, showUnavailable, recheckStorage, isSessionArea } from './storage-ui.js';
 
 export async function renderLibrary(root) {
   const cleanups = [];
@@ -9,12 +10,23 @@ export async function renderLibrary(root) {
   root.append(h('div', { class: 'page-head' },
     h('h1', { text: 'Work areas' }),
     h('p', { class: 'lede', text: '5S Snap audits and spaghetti diagrams, right in your browser.' })));
-  const areas = await db.listWorkAreas();
+  // Storage that can't open must not break the library: show the banner and keep a session-only list.
+  let stored = [];
+  try { stored = await db.listWorkAreas(); if (session.storageUnavailable) recheckStorage().catch(() => {}); }
+  catch (e) { if (!(e && e.code === 'STORAGE_UNAVAILABLE')) throw e; if (!document.querySelector('#banners [data-banner="storage"]')) showUnavailable('warning'); else session.storageUnavailable = true; }
+  const areas = [...stored, ...session.areas.values()];
   const form = h('form', { class: 'card create-card', onsubmit: async (e) => {
     e.preventDefault();
     const name = form.querySelector('input').value;
+    const sessionOnly = () => {                                   // a work area that lives only in this tab
+      const nm = String(name || '').trim().slice(0, 60);
+      if (!nm) { showBanner({ text: 'Give the work area a name.', kind: 'error' }); return; }
+      const wa = { id: `mem-${crypto.randomUUID()}`, name: nm, createdAt: Date.now() };
+      session.areas.set(wa.id, wa); session.names.set(wa.id, wa.name); announce('Work area created for this session only'); location.hash = `#/area/${wa.id}`;
+    };
+    if (session.storageUnavailable) { sessionOnly(); return; }
     try { const wa = await db.createWorkArea({ name }); location.hash = `#/area/${wa.id}`; }
-    catch (err) { showBanner({ text: err.message, kind: 'error' }); }
+    catch (err) { if (err && err.code === 'STORAGE_UNAVAILABLE') { showUnavailable('warning'); sessionOnly(); } else showBanner({ text: err.message, kind: 'error' }); }
   } },
   h('label', { for: 'new-area', class: 'field-label', text: areas.length ? 'New work area' : 'Create your first work area' }),
   h('div', { class: 'row' },
@@ -29,6 +41,13 @@ export async function renderLibrary(root) {
   }
   const grid = h('ul', { class: 'card-grid', 'aria-label': 'Work areas' });
   for (const wa of areas) {
+    if (isSessionArea(wa.id)) {
+      grid.append(h('li', {}, h('a', { class: 'card area-card', href: `#/area/${wa.id}` },
+        h('div', { class: 'thumb thumb-empty', 'aria-hidden': 'true', text: 'This tab only' }),
+        h('h2', { class: 'card-title', text: wa.name }),
+        h('p', { class: 'card-meta', text: 'Session only: lost when you close this tab.' }))));
+      continue;
+    }
     const [std, audits, paths] = await Promise.all([db.getActiveStandard(wa.id), db.listAudits(wa.id), db.listPaths(wa.id)]);
     const img = h('img', { class: 'thumb', alt: '', loading: 'lazy' });
     if (std) { const t = await db.getImage(std.thumbId); if (t) cleanups.push(blobImg(img, t.blob)); }
@@ -45,14 +64,16 @@ export async function renderLibrary(root) {
 
 export async function renderArea(root, { id }) {
   const cleanups = [];
-  const wa = await db.getWorkArea(id);
+  const wa = await loadArea(id);
   clear(root);
   if (!wa) { root.append(h('p', { text: 'This work area no longer exists.' }), h('a', { href: '#/', class: 'btn', text: 'Back to work areas' })); return; }
-  const [std, audits, paths, reports] = await Promise.all([db.getActiveStandard(id), db.listAudits(id), db.listPaths(id), db.listReports(id)]);
+  const local = isSessionArea(id);                               // session-only area or unavailable storage: nothing to read from disk
+  const [std, audits, paths, reports] = local ? [null, [], [], []] : await orFallback(() => Promise.all([db.getActiveStandard(id), db.listAudits(id), db.listPaths(id), db.listReports(id)]), [null, [], [], []]);
+  const memStd = session.standards.get(id) || null, hasStd = !!(std || memStd);
   root.append(h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/', text: 'Work areas' }), ' / ', h('span', { 'aria-current': 'page', text: wa.name })));
   root.append(h('div', { class: 'page-head' }, h('h1', { text: wa.name }),
     h('div', { class: 'actions' },
-      h('a', { class: 'btn btn-primary', href: `#/area/${id}/audit`, 'aria-disabled': std ? null : 'true', tabindex: std ? null : '-1', text: 'Run 5S audit' }),
+      h('a', { class: 'btn btn-primary', href: `#/area/${id}/audit`, 'aria-disabled': hasStd ? null : 'true', tabindex: hasStd ? null : '-1', text: 'Run 5S audit' }),
       h('a', { class: 'btn btn-primary', href: `#/area/${id}/spaghetti`, text: 'Record walking path' }),
       h('a', { class: 'btn', href: `#/area/${id}/report`, text: 'New Kaizen Report' }))));
 
@@ -62,6 +83,9 @@ export async function renderArea(root, { id }) {
     const img = h('img', { class: 'std-preview', alt: `Standard photo for ${wa.name} with ${std.zones.length} zones` });
     const im = await db.getImage(std.thumbId); if (im) cleanups.push(blobImg(img, im.blob));
     stdSec.append(img, h('p', { class: 'card-meta', text: `${std.zones.length} zones: ${std.zones.map((z) => z.name).join(', ')} · set ${fmtDate(std.createdAt)}` }),
+      h('a', { class: 'btn', href: `#/area/${id}/standard`, text: 'Replace standard' }));
+  } else if (memStd) {
+    stdSec.append(h('p', { class: 'card-meta', text: `Standard kept for this session only: ${memStd.zones.length} zones.` }),
       h('a', { class: 'btn', href: `#/area/${id}/standard`, text: 'Replace standard' }));
   } else {
     stdSec.append(h('p', { text: 'Take a photo of the area when it is the way it should be, then mark a zone around each item.' }),
@@ -86,11 +110,13 @@ export async function renderArea(root, { id }) {
   root.append(list('Kaizen Reports', reports, (r) => h('li', {}, h('a', { href: `#/report/${r.id}`, class: 'list-row' },
     h('span', { class: 'list-main', text: r.title }), h('span', { class: 'list-meta', text: fmtDate(r.createdAt) }))), 'No reports yet.'));
 
-  root.append(h('section', { class: 'danger-zone' }, h('button', { class: 'btn btn-destructive', text: 'Delete work area', onclick: async () => {
+  if (local) root.append(h('p', { class: 'card-meta', text: 'This work area exists only in this tab. Nothing here is saved.' }));
+  if (session.storageUnavailable && !local) { /* the library can't be opened: no delete */ }
+  else root.append(h('section', { class: 'danger-zone' }, h('button', { class: 'btn btn-destructive', text: 'Delete work area', onclick: async () => {
     const ok = await dialog({ title: `Delete "${wa.name}"?`, body: 'This deletes its standard, audits, walking paths and reports from this browser. It can\'t be undone.',
       buttons: [{ label: 'Cancel', value: false, autofocus: true }, { label: 'Delete', value: true, kind: 'destructive' }] });
     if (!ok) return;
-    await db.deleteWorkArea(id); announce('Work area deleted'); location.hash = '#/';
+    if (local) { session.areas.delete(id); session.standards.delete(id); } else await db.deleteWorkArea(id); announce('Work area deleted'); location.hash = '#/';
   } })));
   return () => cleanups.forEach((f) => f());
 }

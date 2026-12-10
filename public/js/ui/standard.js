@@ -4,7 +4,7 @@ import { h, clear, announce, showBanner, clearBanner, actionBar, toast, setOn, i
 import * as db from '../db/db.js';
 import { decodePhoto, storedCopy, thumbnail, fetchSample } from './images.js';
 import { drawZones } from './charts.js';
-import { session, COPY, loadArea, reportSaveFailure, showUnavailable } from './storage-ui.js';
+import { session, COPY, loadArea, reportSaveFailure, recheckStorage, inMemory, isSessionArea, NOT_SAVED_STATUS } from './storage-ui.js';
 
 export async function renderStandard(root, { id }) {
   const wa = await loadArea(id);
@@ -111,7 +111,7 @@ export async function renderStandard(root, { id }) {
     for (const [i, z] of zones.entries()) { if (!z.name.trim()) return `Name zone ${i + 1}`; if (z.w < 8 || z.h < 8) return `Zone ${i + 1} is too small`; }
     return null;
   }
-  const memory = () => session.storageUnavailable;
+  const memory = () => inMemory(id);
   function validate() {
     if (saving) return;
     const p = problem();
@@ -119,7 +119,7 @@ export async function renderStandard(root, { id }) {
     if (saveBtn.textContent !== label) saveBtn.textContent = label;     // never replace the text node needlessly: WebKit drops a click whose target changed mid-tap
     saveBtn.dataset.mode = memory() ? 'memory' : 'disk';
     setOn(saveBtn, !p);
-    bar.setStatus(p || (memory() ? COPY.notSaved : zones.length === 1 ? '1 zone' : `${zones.length} zones`));
+    bar.setStatus(p || (memory() ? COPY.notSaved : zones.length === 1 ? '1 zone' : `${zones.length} zones`), !!p);
   }
   // Disabled button clicked: move focus to whatever fixes it.
   function focusFix() {
@@ -159,7 +159,7 @@ export async function renderStandard(root, { id }) {
   }
   /** Everything is prepared before the database is touched (no awaits inside the transaction). */
   async function prepare() {
-    const img = await storedCopy(photo.canvas);                      // stored copy: <= 1600 px, JPEG 0.85 (the engine still sees the 1280 px working copy)
+    const img = await storedCopy(photo.canvas);                      // stored copy: <= 1600 px, JPEG 0.88; the audit decodes this stored JPEG, so the engine sees exactly it
     const k = img.scale;
     const image = { blob: img.blob, width: img.width, height: img.height };
     const thumb = await thumbnail(photo.canvas);
@@ -170,9 +170,10 @@ export async function renderStandard(root, { id }) {
     if (saving) return;
     if (isOff(saveBtn)) { focusFix(); return; }
     setBusy(true);
+    let failed = false;
     try {
       const prep = await prepare();
-      if (memory()) {
+      if (memory() && (isSessionArea(id) || !(await recheckStorage(id)))) {   // re-probe: storage may be back, then this is a normal save
         session.standards.set(id, { ...prep, sample: isSample });
         toast('Standard kept for this session only'); location.hash = `#/area/${id}/audit`; return;
       }
@@ -180,12 +181,11 @@ export async function renderStandard(root, { id }) {
       db.requestPersistOnce().catch(() => {});
       clearBanner('storage'); toast('Standard saved'); location.hash = `#/area/${id}`;
     } catch (e) {
-      reportSaveFailure(e, { retry: () => save() });
+      reportSaveFailure(e, { retry: () => save(), bar }); failed = true;
       if (e && e.code === 'STORAGE_UNAVAILABLE') session.storageUnavailable = true;
-    } finally { setBusy(false); }
+    } finally { setBusy(false); if (failed) bar.setStatus(NOT_SAVED_STATUS, true); }
   }
   // Early warning: probe storage once when the screen opens (does not block the screen).
-  if (!session.storageUnavailable) {
-    db.storageStatus().then((st) => { if (!st.available && !session.storageUnavailable) { showUnavailable('warning'); validate(); } }).catch(() => {});
-  } else showUnavailable('warning');
+  // Also re-probes when memory mode was set earlier: it is not sticky (storage may be back).
+  recheckStorage(id).then(() => validate()).catch(() => {});
 }

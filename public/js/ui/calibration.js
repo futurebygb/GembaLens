@@ -6,10 +6,13 @@ import { h, clear, announce } from './dom.js';
  * frame: canvas-like source at working size. Returns { el, get(): {p1,p2,feet,ftPerPx}|null, set(p1,p2,feet) }.
  * onChange(valid) fires on every edit.
  */
+/** 'Tap' on touch screens, 'Click' otherwise. */
+export const pointVerb = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click');
+
 export function calibrationEditor(frame, { onChange = () => {} } = {}) {
   const W = frame.width, H = frame.height;
   let p1 = null, p2 = null, feet = 10;
-  const canvas = h('canvas', { class: 'editor-canvas', tabindex: '0', 'aria-label': 'First video frame. Click two floor marks a known distance apart.' });
+  const canvas = h('canvas', { class: 'editor-canvas', tabindex: '0', 'aria-label': `First video frame. ${pointVerb()} two floor marks a known distance apart.` });
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const msg = h('p', { class: 'field-hint', 'aria-live': 'polite' });
@@ -26,7 +29,7 @@ export function calibrationEditor(frame, { onChange = () => {} } = {}) {
       field('Distance between 1 and 2 (ft)', () => feet, (v) => { feet = v; }, { id: 'cal-feet', step: '0.5', min: '1', max: '200' }));
   }
   function valid() {
-    if (!p1 || !p2) return { ok: false, text: 'Click point 1, then point 2.' };
+    if (!p1 || !p2) return { ok: false, text: `${pointVerb()} point 1, then point 2.` };
     const d = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
     if (d < 50) return { ok: false, text: 'Pick marks farther apart for a more accurate scale.' };
     if (!(feet >= 1 && feet <= 200)) return { ok: false, text: 'Enter a distance between 1 and 200 ft.' };
@@ -56,7 +59,7 @@ export function calibrationEditor(frame, { onChange = () => {} } = {}) {
   canvas.addEventListener('pointerup', () => { if (dragIdx >= 0) { dragIdx = -1; buildFields(); update(); } });
   buildFields(); update();
   const el = h('div', { class: 'stack' },
-    h('p', { text: 'Click two marks on the floor that you know the distance between, like tape marks or the ends of a row of floor tiles. Then enter that distance.' }),
+    h('p', { text: `${pointVerb()} two marks on the floor that you know the distance between, like tape marks or the ends of a row of floor tiles. Then enter that distance.` }),
     h('div', { class: 'canvas-wrap' }, canvas), fields, h('div', { class: 'row wrap' }, msg, pxInfo));
   return {
     el,

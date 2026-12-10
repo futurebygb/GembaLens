@@ -724,3 +724,31 @@ failing against R5: REAL BUG - action bar sits inside `work`; when a banner push
 needs: Rio (bar under a full-screen container) · Mira (R6 contract, go for final runs).
 ```
 Routing: the bar-placement bug was added to Rio's running R6 task (SendMessage).
+
+## Wave 4: R6 fixes, then final tests and privacy re-check
+
+**R6 Rio (frontend-web-engineer)** → public/js/app.js; public/js/ui/{dom,storage-ui,library,standard,audit,calibration,spaghetti,report,images}.js; public/css/app.css
+```
+HANDOFF
+status: DONE
+summary: Applied the fixes Dana, Tess and Wren asked for in review. Fixed the bar placement: at <=700px `.action-bar` is now
+  position:fixed at the bottom of the viewport, and `.view` gets padding-bottom equal to the bar height. Measured on
+  iphone-webkit and pixel-chromium at 390x844: bar top 783, bottom 844.
+  Dana: recheckStorage re-probes storage, so memory mode is no longer sticky. The library and area pages tolerate
+  STORAGE_UNAVAILABLE and offer a session-only work area (`mem-<uuid>`). orFallback shows a banner. getDB is retried once.
+  Tess: stored JPEG stays at 0.88 with a 1600px cap; comments fixed; the orientation retry only catches TypeError; bitmaps
+  are closed in finally. Wren: a failed save scrolls the banner into view and sets the status to "Not saved. Details at the
+  top of the page."; the bar has a solid fallback; focus moves to #res-h; toasts are aria-hidden (#live is the only voice);
+  #align-by-hand moved into the Result card; status uses weight 600; Remove is 44px tall; focus returns after Cancel;
+  calibration copy uses Tap or Click.
+  Side fix: WebKit does not paint frames of a far-offscreen <video>, so runUpload scrolls its card into view. Cancel
+  ignores clicks for 600ms because it appears under the finger that tapped Done.
+tests: unit 33/33; Playwright 93 passed, 7 failed. All 7 assert R5 behaviour (the toast role=status; "Align by hand instead").
+skipped: Undo for Remove (deferred); a second getDB retry.
+needs: Vera (update the 7 assertions; add cases for the session area, non-sticky memory mode and the failed-save banner) ·
+  Juno (check session.areas/standards stay in memory).
+risks: the iOS <17.2 imageOrientation behaviour is unverified; the offscreen-video WebKit quirk was only verified on the
+  sample upload; the `.view` padding relies on :has().
+```
+Routing (Mira): R6 contracts forwarded to Vera (V7 part 2 resumed, final runs approved). J4 Juno dispatched in parallel
+(touches only docs/privacy.md) to re-check the new in-memory path. The R6 code waits uncommitted until the suite is green.
