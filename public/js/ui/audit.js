@@ -1,8 +1,9 @@
 // 5S Snap audit: align → zones → score → save; manual 4-corner fallback. Owner: Rio (frontend-web-engineer).
 // States per docs/design/ux/flows.md section 3. Wording per docs/lean/wording-and-metrics.md.
-import { h, clear, announce, showBanner, statusBadge, labelPicker, progress, fmtDate, labelText, dialog } from './dom.js';
+import { h, clear, announce, showBanner, clearBanner, actionBar, toast, setOn, isOff, statusBadge, labelPicker, progress, fmtDate, labelText, dialog } from './dom.js';
 import * as db from '../db/db.js';
 import { decodePhoto, toJpeg, thumbnail, fetchSample, blobImg } from './images.js';
+import { session, COPY, loadArea, orFallback, reportSaveFailure } from './storage-ui.js';
 import { engine } from './engine.js';
 import { drawZones } from './charts.js';
 
@@ -34,12 +35,17 @@ function methodNote(r) {
 }
 
 export async function renderAudit(root, { id }) {
-  const wa = await db.getWorkArea(id); const std = wa && await db.getActiveStandard(id);
+  const wa = await loadArea(id);
+  let std = wa && await orFallback(() => db.getActiveStandard(id), null), memStd = null;
+  if (!std && wa && session.standards.has(id)) {                  // memory mode: the standard kept for this session
+    memStd = session.standards.get(id);
+    std = { id: 'session', workAreaId: id, zones: memStd.zones, width: memStd.image.width, height: memStd.image.height, sample: memStd.sample };
+  }
   clear(root);
   if (!wa) { root.append(h('p', { text: 'This work area no longer exists.' })); return; }
   root.append(crumbs(wa, id, 'New audit'), h('div', { class: 'page-head' }, h('h1', { text: 'Run a 5S Snap audit' })));
   if (!std) { root.append(h('div', { class: 'empty' }, h('p', { text: 'Set the standard photo first.' }), h('a', { class: 'btn btn-primary', href: `#/area/${id}/standard`, text: 'Set the standard' }))); return; }
-  const stdImg = await db.getImage(std.imageId);
+  const stdImg = memStd ? { blob: memStd.image.blob } : await db.getImage(std.imageId);
   const stdPhoto = await decodePhoto(stdImg.blob, Math.max(std.width, std.height));
   let audit = null, isSample = false, cancelled = false;
 
@@ -78,7 +84,7 @@ export async function renderAudit(root, { id }) {
   async function run(manual) {
     clear(work); cancelled = false;
     const prog = progress(engine.state === 'ready' ? 'Aligning photo…' : 'Preparing engine…'); prog.indeterminate();
-    const cancel = h('button', { class: 'btn', text: 'Cancel', onclick: () => { cancelled = true; clear(work); announce('Audit cancelled'); } });
+    const cancel = h('button', { class: 'btn', text: 'Cancel', onclick: () => { cancelled = true; clear(work); toast('Audit cancelled'); } });
     work.append(h('div', { class: 'card' }, prog, cancel)); announce('Checking the audit photo');
     try {
       await engine.start(); prog.indeterminate(manual ? 'Checking zones…' : 'Aligning photo and checking zones…');
@@ -105,9 +111,11 @@ export async function renderAudit(root, { id }) {
     const ctx = canvas.getContext('2d');
     ctx.putImageData(new ImageData(new Uint8ClampedArray(r.alignedPixels), r.alignedWidth, r.alignedHeight), 0, 0);
     drawZones(ctx, std.zones, r.zoneResults, { scale: r.alignedWidth / 900 });
-    const picker = labelPicker('audit-label', defaultLabel);
-    const saveBtn = h('button', { class: 'btn btn-primary', id: 'save-audit', text: 'Save audit', onclick: async () => {
-      saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+    const memory = session.storageUnavailable;
+    const picker = memory ? null : labelPicker('audit-label', defaultLabel);
+    const saveBtn = memory ? null : h('button', { class: 'btn btn-primary', id: 'save-audit', type: 'button', 'aria-describedby': 'action-status', text: 'Save audit', onclick: async () => {
+      if (isOff(saveBtn)) return;
+      setOn(saveBtn, false); saveBtn.textContent = 'Saving…'; bar.setStatus('Saving…');
       try {
         const oc = new OffscreenCanvas(canvas.width, canvas.height); oc.getContext('2d').drawImage(canvas, 0, 0);
         const overlay = { blob: await toJpeg(oc, 0.82), width: oc.width, height: oc.height };
@@ -115,9 +123,16 @@ export async function renderAudit(root, { id }) {
         const rec = await db.saveAudit({ workAreaId: id, standardId: std.id, label: picker.getValue(), alignMethod: r.alignMethod, homography: r.homography,
           inliers: r.inliers, matches: r.matches, zoneResults: r.zoneResults, zoneNames: Object.fromEntries(std.zones.map((z) => [z.id, z.name])),
           score: r.score, okCount: r.okCount, total: r.total, thumb, overlay, sample: isSample });
-        announce('Audit saved'); location.hash = `#/area/${id}/audit/${rec.id}`;
-      } catch (e) { showBanner({ text: e.message, kind: 'error' }); saveBtn.disabled = false; saveBtn.textContent = 'Save audit'; }
+        clearBanner('storage'); toast('Audit saved'); location.hash = `#/area/${id}/audit/${rec.id}`;
+      } catch (e) {
+        const f = reportSaveFailure(e, { retry: () => saveBtn.click() });
+        if (f.unavailable) { showResult(r); return; }                  // switch this result to memory mode
+        setOn(saveBtn, true); saveBtn.textContent = 'Save audit'; bar.setStatus(`5S Snap score ${r.score}%`);
+      }
     } });
+    const bar = actionBar({ status: memory ? COPY.noSave : `5S Snap score ${r.score}%`, actions: [
+      r.alignMethod === 'orb' ? h('button', { class: 'btn btn-plain', type: 'button', text: 'Align by hand instead', onclick: () => manualAlign(null) }) : null,
+      memory ? h('button', { class: 'btn btn-primary', id: 'another-audit', type: 'button', text: 'Run another audit', onclick: () => { clear(work); chooser.querySelector('.btn')?.focus(); } }) : saveBtn] });
     work.append(h('section', { class: 'card result', 'aria-labelledby': 'res-h' },
       h('h2', { id: 'res-h', text: 'Result' }), scoreBlock(r),
       h('div', { class: 'canvas-wrap' }, canvas),
@@ -125,41 +140,65 @@ export async function renderAudit(root, { id }) {
       r.warnings.length ? h('ul', { class: 'warnings' }, r.warnings.map((w) => h('li', { text: w }))) : null,
       zoneTable(std.zones, r.zoneResults),
       h('p', { class: 'footnote', text: FOOTNOTE }),
-      h('div', { class: 'row wrap' }, picker, saveBtn,
-        r.alignMethod === 'orb' ? h('button', { class: 'btn btn-plain', text: 'Align by hand instead', onclick: () => manualAlign(null) }) : null)));
+      picker ? h('div', { class: 'row wrap' }, picker) : null), bar);
     announce(`5S Snap score ${r.score} percent. ${r.okCount} of ${r.total} zones OK.`);
   }
 
   function manualAlign(reason) {
     clear(work);
-    const pts = { std: [], aud: [] };
+    // Each photo has 4 slots; a point counts only when both X and Y are filled (typed fields can leave gaps).
+    const pts = { std: [null, null, null, null], aud: [null, null, null, null] };
+    const done = (p) => !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+    const filled = (which) => pts[which].filter(done).length;
+    let override = null, overrideTimer = null;
     const mk = (which, photo, label) => {
-      const c = h('canvas', { class: 'pick-canvas', tabindex: '0', 'aria-label': `${label}. Click the 4 landmarks in order.` });
+      const c = h('canvas', { class: 'pick-canvas', tabindex: '0', 'aria-label': `${label}. Tap the 4 landmarks in order.` });
       c.width = photo.width; c.height = photo.height;
       const ctx = c.getContext('2d');
-      const paint = () => { ctx.drawImage(photo.canvas, 0, 0); pts[which].forEach((p, i) => { ctx.fillStyle = '#0a84ff'; ctx.beginPath(); ctx.arc(p[0], p[1], 14, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 18px system-ui'; ctx.fillText(String(i + 1), p[0] - 5, p[1] + 6); }); };
-      c.addEventListener('click', (e) => { if (pts[which].length >= 4) pts[which] = []; const r = c.getBoundingClientRect(); pts[which].push([Math.round((e.clientX - r.left) * c.width / r.width), Math.round((e.clientY - r.top) * c.height / r.height)]); paint(); fields(); });
+      const paint = () => { ctx.drawImage(photo.canvas, 0, 0); pts[which].forEach((p, i) => { if (!done(p)) return; ctx.fillStyle = '#0a84ff'; ctx.beginPath(); ctx.arc(p[0], p[1], 14, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 18px system-ui'; ctx.fillText(String(i + 1), p[0] - 5, p[1] + 6); }); };
+      c.addEventListener('click', (e) => {
+        let slot = pts[which].findIndex((p) => !done(p));
+        if (slot < 0) {                                              // 5th tap: start this photo over
+          pts[which] = [null, null, null, null]; slot = 0;
+          override = `${which === 'std' ? 'Standard' : 'Audit'} photo started over. Tap the 4 corners again.`;
+          clearTimeout(overrideTimer); overrideTimer = setTimeout(() => { override = null; update(); }, 4000);
+        }
+        const r = c.getBoundingClientRect(); pts[which][slot] = [Math.round((e.clientX - r.left) * c.width / r.width), Math.round((e.clientY - r.top) * c.height / r.height)]; paint(); fields(); update();
+      });
       paint(); c.paint = paint; return c;
     };
     const cs = mk('std', stdPhoto, 'Standard photo'), ca = mk('aud', audit, 'Audit photo');
     const coordBox = h('div', { class: 'row wrap coords' });
-    const go = h('button', { class: 'btn btn-primary', id: 'check-zones', disabled: true, text: 'Check zones', onclick: () => run({ stdPts: pts.std, audPts: pts.aud }) });
+    const go = h('button', { class: 'btn btn-primary', id: 'check-zones', type: 'button', 'aria-disabled': 'true', 'aria-describedby': 'align-hint', text: 'Check zones', onclick: () => {
+      if (isOff(go)) { (filled('std') < 4 ? cs : ca).focus(); return; }
+      run({ stdPts: pts.std.map((p) => [p[0], p[1]]), audPts: pts.aud.map((p) => [p[0], p[1]]) });
+    } });
+    const bar = actionBar({ statusId: 'align-hint', live: true, status: '', actions: [h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => { clear(work); toast('Audit cancelled'); } }), go] });
+    function update() {
+      const S = filled('std'), A = filled('aud'), n = Math.min(S, A), ready = S === 4 && A === 4;
+      setOn(go, ready);
+      bar.setStatus(override || (ready ? 'Ready: check zones' : `Tap the same 4 corners on both photos to continue (${n} of 4)${S !== A ? `. Standard ${S}, Audit ${A}.` : ''}`));
+    }
     function fields() {
       clear(coordBox);
       for (const which of ['std', 'aud']) for (let i = 0; i < 4; i++) {
-        const p = pts[which][i] || ['', ''];
-        const inp = (k) => h('input', { type: 'number', 'aria-label': `${which === 'std' ? 'Standard' : 'Audit'} point ${i + 1} ${k ? 'Y' : 'X'}`, value: String(p[k]), onchange: (e) => { if (!pts[which][i]) pts[which][i] = [0, 0]; pts[which][i][k] = Number(e.target.value) || 0; (which === 'std' ? cs : ca).paint(); go.disabled = !(pts.std.length === 4 && pts.aud.length === 4); } });
+        const p = pts[which][i] || [null, null];
+        const inp = (k) => h('input', { type: 'number', 'aria-label': `${which === 'std' ? 'Standard' : 'Audit'} point ${i + 1} ${k ? 'Y' : 'X'}`, value: p[k] == null ? '' : String(p[k]), onchange: (e) => {
+          const v = e.target.value.trim() === '' ? null : Number(e.target.value);
+          if (!pts[which][i]) pts[which][i] = [null, null];
+          pts[which][i][k] = Number.isFinite(v) ? v : null; (which === 'std' ? cs : ca).paint(); update();
+        } });
         coordBox.append(h('label', { class: 'mini' }, `${which === 'std' ? 'Standard' : 'Audit'} ${i + 1}`, inp(0), inp(1)));
       }
-      go.disabled = !(pts.std.length === 4 && pts.aud.length === 4);
     }
-    fields();
+    fields(); update();
+    const verb = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
     work.append(h('section', { class: 'card' },
       h('h2', { text: 'Align by hand' }),
       reason ? h('p', { role: 'alert', text: "We couldn't line up this photo with the standard automatically." }) : null,
-      h('p', { text: 'Click the same 4 landmarks, in the same order, on both photos (for example the 4 corners of the board).' }),
+      h('p', { text: `${verb} the same 4 landmarks, in the same order, on both photos (for example the 4 corners of the board).` }),
       h('div', { class: 'two-up' }, h('figure', {}, cs, h('figcaption', { text: 'Standard' })), h('figure', {}, ca, h('figcaption', { text: 'Audit' }))),
-      h('details', {}, h('summary', { text: 'Type the coordinates instead' }), coordBox), go));
+      h('details', {}, h('summary', { text: 'Type the coordinates instead' }), coordBox)), bar);
   }
 }
 

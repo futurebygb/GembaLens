@@ -1,10 +1,11 @@
 // Spaghetti Diagram: upload a video (always offered) or use the camera → two-point calibration (D6)
 // → track in the CV worker → path + heatmap on a blank feet grid (D5) → save numbers only (PRIV-01).
 // Owner: Rio (frontend-web-engineer). Flows: docs/design/ux/flows.md sections 2.3-2.4.
-import { h, clear, announce, showBanner, labelPicker, progress, fmtFt, fmtDate, labelText, dialog } from './dom.js';
+import { h, clear, announce, clearBanner, actionBar, toast, labelPicker, progress, fmtFt, fmtDate, labelText, dialog } from './dom.js';
 import * as db from '../db/db.js';
 import { engine } from './engine.js';
 import { calibrationEditor } from './calibration.js';
+import { session, COPY, loadArea, reportSaveFailure } from './storage-ui.js';
 import { drawPathChart, drawLivePath, css } from './charts.js';
 import { loadVideo, workSize, pumpVideo, grab, openCamera, stopStream } from './frame-pump.js';
 import '../cv/path-math.js';
@@ -15,7 +16,7 @@ const PRIVACY = 'Video stays on this device and is never saved. Gemba Lens keeps
 const crumbs = (wa, id, last) => h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/', text: 'Work areas' }), ' / ', h('a', { href: `#/area/${id}`, text: wa.name }), ' / ', h('span', { 'aria-current': 'page', text: last }));
 
 export async function renderSpaghetti(root, { id }) {
-  const wa = await db.getWorkArea(id);
+  const wa = await loadArea(id);
   clear(root);
   if (!wa) { root.append(h('p', { text: 'This work area no longer exists.' })); return; }
   root.append(crumbs(wa, id, 'Walking path'), h('div', { class: 'page-head' }, h('h1', { text: 'Spaghetti Diagram' }),
@@ -65,15 +66,13 @@ export async function renderSpaghetti(root, { id }) {
 
   function calibrate(frame, next) {
     stage.querySelectorAll('.transient').forEach((c) => c.remove());
-    const done = h('button', { class: 'btn btn-primary', id: 'cal-done', disabled: true, text: 'Done' });
-    const ed = calibrationEditor(frame, { onChange: (ok) => { done.disabled = !ok; } });
+    const done = h('button', { class: 'btn btn-primary', id: 'cal-done', type: 'button', disabled: true, 'aria-describedby': 'action-status', text: 'Done' });
+    const bar = actionBar({ status: 'Click point 1, then point 2.', actions: [h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => { cleanup(); clear(stage); } }), done] });
+    const ed = calibrationEditor(frame, { onChange: (ok, text) => { done.disabled = !ok; bar.setStatus(ok ? 'Scale ready' : text); } });
     done.addEventListener('click', () => { const c = ed.get(); if (c) next(c); });
-    const card = h('section', { class: 'card transient', 'aria-labelledby': 'cal-h' }, h('h2', { id: 'cal-h', text: 'Set the scale' }), ed.el,
-      h('div', { class: 'row wrap' },
-        h('button', { class: 'btn', text: 'Cancel', onclick: () => { cleanup(); clear(stage); } }),
-        isSample && sampleTruth ? h('button', { class: 'btn', id: 'use-sample-marks', text: "Use the sample's tape marks (10 ft)", onclick: () => { const c = sampleTruth.calibration; ed.set(c.p1, c.p2, c.feet); } }) : null,
-        done));
-    stage.prepend(card); announce('Set the scale: click two floor marks a known distance apart.');
+    const card = h('section', { class: 'card', 'aria-labelledby': 'cal-h' }, h('h2', { id: 'cal-h', text: 'Set the scale' }), ed.el,
+      isSample && sampleTruth ? h('div', { class: 'row wrap' }, h('button', { class: 'btn', id: 'use-sample-marks', text: "Use the sample's tape marks (10 ft)", onclick: () => { const c = sampleTruth.calibration; ed.set(c.p1, c.p2, c.feet); } })) : null);
+    stage.prepend(h('div', { class: 'stack transient' }, card, bar)); announce('Set the scale: click two floor marks a known distance apart.');
   }
 
   async function runUpload(cal, w, hh) {
@@ -82,14 +81,14 @@ export async function renderSpaghetti(root, { id }) {
     const prog = progress('Tracking… 0%');
     const preview = h('canvas', { class: 'editor-canvas', 'aria-hidden': 'true' }); preview.width = w; preview.height = hh;
     const pctx = preview.getContext('2d');
-    const card = h('section', { class: 'card transient' }, h('h2', { text: 'Tracking' }), prog, h('div', { class: 'canvas-wrap' }, preview),
-      h('button', { class: 'btn', id: 'cancel-tracking', text: 'Cancel', onclick: () => abort.abort() }));
+    const bar = actionBar({ status: 'Tracking… 0%', actions: [h('button', { class: 'btn', id: 'cancel-tracking', type: 'button', text: 'Cancel', onclick: () => abort.abort() })] });
+    const card = h('div', { class: 'stack transient' }, h('section', { class: 'card' }, h('h2', { text: 'Tracking' }), prog, h('div', { class: 'canvas-wrap' }, preview)), bar);
     stage.prepend(card);
     const raw = []; const color = css('--path', '#06c');
     try {
       await engine.start(); await engine.call('track:start', { width: w, height: hh });
       await pumpVideo(video, { fps: SAMPLE_FPS, w, h: hh, signal: abort.signal,
-        onProgress: (f) => prog.set(f * 100, `Tracking… ${Math.round(f * 100)}%`),
+        onProgress: (f) => { prog.set(f * 100, `Tracking… ${Math.round(f * 100)}%`); bar.setStatus(`Tracking… ${Math.round(f * 100)}%`); },
         onFrame: async (t, bmp) => {
           pctx.drawImage(video, 0, 0, w, hh);                     // display only, never stored
           const p = await engine.call('track:frame', { t, bitmap: bmp }, [bmp]);
@@ -132,7 +131,7 @@ export async function renderSpaghetti(root, { id }) {
         const frame = new OffscreenCanvas(w, hh); frame.getContext('2d').drawImage(video, 0, 0, w, hh);
         calibrate(frame, (cal) => runLive(cal, w, hh));
       } }),
-      h('button', { class: 'btn', id: 'stop-camera', text: 'Stop camera', onclick: () => { stopStream(stream); stream = null; clear(stage); announce('Camera off'); } })));
+      h('button', { class: 'btn', id: 'stop-camera', text: 'Stop camera', onclick: () => { stopStream(stream); stream = null; clear(stage); toast('Camera off'); } })));
   }
 
   async function runLive(cal, w, hh) {
@@ -164,7 +163,7 @@ export async function renderSpaghetti(root, { id }) {
       if (stopped) return; stopped = true; liveStop = null;
       if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(handle); else cancelAnimationFrame(handle);
       stopStream(stream); stream = null; video.srcObject = null;          // the browser's camera indicator turns off
-      chip.textContent = 'Camera off'; stopBtn.disabled = true; announce('Camera off');
+      chip.textContent = 'Camera off'; stopBtn.disabled = true; toast('Camera off');
       while (busy) await new Promise((r) => setTimeout(r, 20));
       try { const end = await engine.call('track:end'); stage.querySelectorAll('.card').forEach((c) => c.remove()); finish({ raw, end, cal, w, hh, source: 'webcam', dropped }); }
       catch (e) { stage.append(errorCard(e.message)); }
@@ -182,13 +181,20 @@ export async function renderSpaghetti(root, { id }) {
       stats: { distanceFt: c.distanceFt, rawDistanceFt: c.rawDistanceFt, durationS: c.durationS, gaps: c.gaps, pointsKept: c.pointsKept, pointsRejected: c.pointsRejected, framesSampled: end.frames },
       heatmap: end.heatmap, sample: isSample };
     const chart = h('canvas', { class: 'chart', role: 'img', 'aria-label': `Walking path on a grid in feet. Distance ${c.distanceFt.toFixed(1)} feet.` });
-    const picker = labelPicker('path-label', defaultLabel);
-    const saveBtn = h('button', { class: 'btn btn-primary', id: 'save-path', text: 'Save path', onclick: async () => {
-      saveBtn.disabled = true;
-      try { const saved = await db.savePath({ ...rec, label: picker.getValue() }); announce('Walking path saved'); location.hash = `#/area/${id}/path/${saved.id}`; }
-      catch (e) { showBanner({ text: e.message, kind: 'error' }); saveBtn.disabled = false; }
+    const memory = session.storageUnavailable;
+    const picker = memory ? null : labelPicker('path-label', defaultLabel);
+    const saveBtn = memory ? null : h('button', { class: 'btn btn-primary', id: 'save-path', type: 'button', 'aria-describedby': 'action-status', text: 'Save path', onclick: async () => {
+      if (saveBtn.disabled) return;
+      saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+      try { const saved = await db.savePath({ ...rec, label: picker.getValue() }); clearBanner('storage'); toast('Walking path saved'); location.hash = `#/area/${id}/path/${saved.id}`; }
+      catch (e) {
+        const f = reportSaveFailure(e, { retry: () => saveBtn.click() });
+        if (f.unavailable) { saveBtn.remove(); picker.closest('.card')?.remove(); bar.setStatus(COPY.noSave); return; }
+        saveBtn.disabled = false; saveBtn.textContent = 'Save path';
+      }
     } });
-    stage.append(pathResult(rec, chart), h('div', { class: 'card row wrap' }, picker, saveBtn));
+    const bar = actionBar({ status: memory ? COPY.noSave : `Walking distance ${fmtFt(c.distanceFt)}`, actions: saveBtn ? [saveBtn] : [] });
+    stage.append(pathResult(rec, chart), picker ? h('div', { class: 'card row wrap' }, picker) : null, bar);
     requestAnimationFrame(() => drawPathChart(chart, rec));
     announce(`Walking distance ${c.distanceFt.toFixed(1)} feet.`);
   }

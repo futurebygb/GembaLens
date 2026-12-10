@@ -1,19 +1,20 @@
 // 5S Snap: set the standard photo and draw named zones. Owner: Rio (frontend-web-engineer).
 // Interaction spec: docs/design/ux/flows.md section 2.2 (drag to draw; full keyboard/form equivalent).
-import { h, clear, announce, showBanner } from './dom.js';
+import { h, clear, announce, showBanner, clearBanner, actionBar, toast, setOn, isOff } from './dom.js';
 import * as db from '../db/db.js';
-import { decodePhoto, toJpeg, thumbnail, fetchSample } from './images.js';
+import { decodePhoto, storedCopy, thumbnail, fetchSample } from './images.js';
 import { drawZones } from './charts.js';
+import { session, COPY, loadArea, reportSaveFailure, showUnavailable } from './storage-ui.js';
 
 export async function renderStandard(root, { id }) {
-  const wa = await db.getWorkArea(id);
+  const wa = await loadArea(id);
   clear(root);
   if (!wa) { root.append(h('p', { text: 'This work area no longer exists.' })); return; }
   root.append(h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/', text: 'Work areas' }), ' / ', h('a', { href: `#/area/${id}`, text: wa.name }), ' / ', h('span', { 'aria-current': 'page', text: 'Standard' })));
   root.append(h('div', { class: 'page-head' }, h('h1', { text: 'Set the 5S Snap standard' }),
     h('p', { class: 'lede', text: 'Photograph the area the way it should look, with every item in its place and no people in the shot. Then draw a zone around each item.' })));
   const body = h('div', { class: 'stack' }); root.append(body);
-  let photo = null, zones = [], selected = null, isSample = false;
+  let photo = null, zones = [], selected = null, openId = null, isSample = false, saving = false;
 
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'std-file', class: 'visually-hidden', onchange: () => { if (fileInput.files[0]) load(fileInput.files[0], false); } });
   // Phones: "Take photo" opens the rear camera (capture), "Choose photo" opens the photo library / files.
@@ -28,9 +29,11 @@ export async function renderStandard(root, { id }) {
   const canvas = h('canvas', { class: 'editor-canvas', tabindex: '0', role: 'application', 'aria-label': 'Standard photo. Drag to draw a zone. With a zone selected, arrow keys move it, Shift+arrow moves 10 pixels, Delete removes it.' });
   const ctx = canvas.getContext('2d');
   const zoneList = h('ol', { class: 'zone-list', 'aria-label': 'Zones' });
-  const saveBtn = h('button', { class: 'btn btn-primary', id: 'save-standard', disabled: true, text: 'Save standard', onclick: save });
+  const saveBtn = h('button', { class: 'btn btn-primary', id: 'save-standard', type: 'button', 'aria-disabled': 'true', 'aria-describedby': 'action-status', text: 'Save standard', onclick: () => save() });
+  const bar = actionBar({ status: 'Add a zone', actions: [saveBtn] }); bar.hidden = true;
   const sampleZonesBtn = h('button', { class: 'btn', id: 'use-sample-zones', hidden: true, text: 'Use sample zones', onclick: async () => {
-    const z = await fetchSample('5s-sample-zones.json'); zones = z.zones.map((q) => ({ ...q, id: crypto.randomUUID() })); selected = null; refresh(); announce(`${zones.length} sample zones added`);
+    const z = await fetchSample('5s-sample-zones.json'); zones = z.zones.map((q) => ({ ...q, id: crypto.randomUUID() })); selected = null; openId = null; refresh();
+    toast(zones.length === 1 ? '1 zone added' : `${zones.length} zones added`);
   } });
   const editor = h('div', { class: 'editor', hidden: true },
     h('div', { class: 'canvas-wrap' }, canvas),
@@ -41,20 +44,20 @@ export async function renderStandard(root, { id }) {
         const w = Math.round(photo.width / 6), hh = Math.round(photo.height / 4);
         addZone({ x: Math.round(photo.width / 2 - w / 2), y: Math.round(photo.height / 2 - hh / 2), w, h: hh });
       } }), sampleZonesBtn),
-      zoneList, saveBtn));
-  body.append(editor);
+      zoneList));
+  body.append(editor, bar);
 
   async function load(blob, sample) {
     try {
-      photo = await decodePhoto(blob); isSample = sample; zones = []; selected = null;
+      photo = await decodePhoto(blob); isSample = sample; zones = []; selected = null; openId = null;
       canvas.width = photo.width; canvas.height = photo.height;
-      editor.hidden = false; sampleZonesBtn.hidden = !sample; refresh(); canvas.focus();
-      announce('Photo loaded. Draw zones around each item.');
+      editor.hidden = false; bar.hidden = false; sampleZonesBtn.hidden = !sample; refresh(); canvas.focus({ preventScroll: true });
+      if (sample) toast('Sample photo loaded'); else announce('Photo loaded. Draw zones around each item.');
     } catch (e) { showBanner({ text: e.message, kind: 'error' }); }
   }
   function addZone(r) {
     const z = { id: crypto.randomUUID(), name: `Zone ${zones.length + 1}`, weight: 1, ...r };
-    zones.push(z); selected = z.id; refresh();
+    zones.push(z); selected = z.id; openId = z.id; refresh();
     zoneList.querySelector(`[data-zone="${z.id}"] input[name="name"]`)?.select();
     announce(`${z.name} added`);
   }
@@ -63,22 +66,68 @@ export async function renderStandard(root, { id }) {
     ctx.drawImage(photo.canvas, 0, 0);
     drawZones(ctx, zones, null, { selectedId: selected, scale: photo.width / 900 });
   }
+  const fmtSum = (z) => `${Math.round(z.x)}, ${Math.round(z.y)}, ${Math.round(z.w)}×${Math.round(z.h)}`;
+  const probOf = (z) => (!z.name.trim() ? 'Needs a name' : (z.w < 8 || z.h < 8) ? 'Too small' : '');
   function refresh() {
     draw();
     clear(zoneList);
     zones.forEach((z, i) => {
       const num = (name, label, max) => h('label', { class: 'mini' }, label, h('input', { type: 'number', name, inputmode: 'numeric', min: '0', max: String(max), value: String(Math.round(z[name])),
-        onchange: (e) => { z[name] = Math.max(0, Math.min(max, Number(e.target.value) || 0)); draw(); } }));
-      zoneList.append(h('li', { class: `zone-row${z.id === selected ? ' selected' : ''}`, 'data-zone': z.id, onfocusin: () => { if (selected !== z.id) { selected = z.id; draw(); markSelected(); } } },
-        h('label', { class: 'mini grow' }, `Zone ${i + 1} name`, h('input', { name: 'name', value: z.name, maxlength: '60', required: true, oninput: (e) => { z.name = e.target.value; draw(); validate(); } })),
+        oninput: (e) => { z[name] = Math.max(0, Math.min(max, Number(e.target.value) || 0)); sync(); }, onchange: (e) => { z[name] = Math.max(0, Math.min(max, Number(e.target.value) || 0)); draw(); sync(); } }));
+      const nameEl = h('span', { class: 'zone-name' }), sumEl = h('span', { class: 'zone-sum' }), numEl = h('span', { class: 'zone-num', 'aria-hidden': 'true', text: String(i + 1) });
+      const pid = `zone-panel-${z.id}`;
+      const toggle = h('button', { type: 'button', class: 'zone-toggle', 'aria-expanded': 'false', 'aria-controls': pid, onclick: () => {
+        if (openId === z.id) openId = null; else { openId = z.id; selected = z.id; draw(); }
+        markSelected(); if (openId === z.id) li.scrollIntoView({ block: 'nearest' });
+      } }, numEl, h('span', { class: 'zone-text' }, nameEl, sumEl), h('span', { class: 'zone-chev', 'aria-hidden': 'true', text: '⌄' }));
+      function sync() {
+        nameEl.textContent = z.name || 'Unnamed zone';
+        const p = probOf(z); sumEl.textContent = p ? `⚠ ${p}` : fmtSum(z); li.classList.toggle('invalid', !!p);
+        toggle.setAttribute('aria-label', `Zone ${i + 1}, ${z.name || 'unnamed'}, x ${Math.round(z.x)}, y ${Math.round(z.y)}, ${Math.round(z.w)} by ${Math.round(z.h)}${p ? '. ' + p : ''}`);
+        validate();
+      }
+      const panel = h('div', { class: 'zone-fields', id: pid, role: 'group', 'aria-label': `Zone ${i + 1} details` },
+        h('label', { class: 'mini grow' }, `Zone ${i + 1} name`, h('input', { name: 'name', value: z.name, maxlength: '60', required: true, oninput: (e) => { z.name = e.target.value; draw(); sync(); } })),
         h('div', { class: 'row wrap' }, num('x', 'X', photo.width), num('y', 'Y', photo.height), num('w', 'W', photo.width), num('h', 'H', photo.height),
           h('label', { class: 'mini' }, 'Weight', h('input', { type: 'number', name: 'weight', min: '1', max: '5', value: String(z.weight), onchange: (e) => { z.weight = Math.max(1, Math.min(5, Number(e.target.value) || 1)); } })),
-          h('button', { class: 'btn btn-small btn-plain', 'aria-label': `Remove ${z.name}`, text: 'Remove', onclick: () => { zones = zones.filter((q) => q !== z); if (selected === z.id) selected = null; refresh(); } }))));
+          h('button', { type: 'button', class: 'btn btn-small btn-plain', 'aria-label': `Remove ${z.name}`, text: 'Remove', onclick: () => {
+            zones = zones.filter((q) => q !== z); if (selected === z.id) selected = null; if (openId === z.id) openId = null; refresh(); announce('Zone removed');
+            (zoneList.querySelectorAll('.zone-toggle')[i] || document.getElementById('add-zone'))?.focus();
+          } })));
+      const li = h('li', { class: 'zone-row', 'data-zone': z.id, onfocusin: () => { if (selected !== z.id) { selected = z.id; draw(); markSelected(); } } }, toggle, panel);
+      zoneList.append(li); sync();
     });
-    validate();
+    markSelected(); validate();
   }
-  function markSelected() { zoneList.querySelectorAll('.zone-row').forEach((li) => li.classList.toggle('selected', li.dataset.zone === selected)); }
-  function validate() { saveBtn.disabled = !(zones.length && zones.every((z) => z.name.trim() && z.w >= 8 && z.h >= 8)); }
+  function markSelected() {
+    zoneList.querySelectorAll('.zone-row').forEach((li) => {
+      const id = li.dataset.zone, open = id === openId;
+      li.classList.toggle('selected', id === selected); li.classList.toggle('open', open);
+      li.querySelector('.zone-toggle').setAttribute('aria-expanded', String(open));
+    });
+  }
+  function problem() {
+    if (!zones.length) return 'Add a zone';
+    for (const [i, z] of zones.entries()) { if (!z.name.trim()) return `Name zone ${i + 1}`; if (z.w < 8 || z.h < 8) return `Zone ${i + 1} is too small`; }
+    return null;
+  }
+  const memory = () => session.storageUnavailable;
+  function validate() {
+    if (saving) return;
+    const p = problem();
+    const label = memory() ? 'Continue without saving' : 'Save standard';
+    if (saveBtn.textContent !== label) saveBtn.textContent = label;     // never replace the text node needlessly: WebKit drops a click whose target changed mid-tap
+    saveBtn.dataset.mode = memory() ? 'memory' : 'disk';
+    setOn(saveBtn, !p);
+    bar.setStatus(p || (memory() ? COPY.notSaved : zones.length === 1 ? '1 zone' : `${zones.length} zones`));
+  }
+  // Disabled button clicked: move focus to whatever fixes it.
+  function focusFix() {
+    if (!zones.length) { document.getElementById('add-zone')?.focus(); return; }
+    const z = zones.find((q) => !q.name.trim() || q.w < 8 || q.h < 8); if (!z) return;
+    selected = z.id; openId = z.id; markSelected();
+    zoneList.querySelector(`[data-zone="${z.id}"] input[name="${!z.name.trim() ? 'name' : 'w'}"]`)?.focus();
+  }
 
   // pointer drawing / moving (image coordinates)
   const toImg = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]; };
@@ -87,7 +136,7 @@ export async function renderStandard(root, { id }) {
     if (!photo) return; canvas.setPointerCapture(e.pointerId);
     const [x, y] = toImg(e);
     const hit = [...zones].reverse().find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
-    if (hit) { selected = hit.id; drag = { mode: 'move', z: hit, dx: x - hit.x, dy: y - hit.y }; markSelected(); draw(); }
+    if (hit) { selected = hit.id; openId = hit.id; drag = { mode: 'move', z: hit, dx: x - hit.x, dy: y - hit.y }; markSelected(); draw(); zoneList.querySelector(`[data-zone="${hit.id}"]`)?.scrollIntoView({ block: 'nearest' }); }
     else drag = { mode: 'draw', x0: x, y0: y, r: null };
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -101,17 +150,42 @@ export async function renderStandard(root, { id }) {
     const z = zones.find((q) => q.id === selected); if (!z) return;
     const step = e.shiftKey ? 10 : 1, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (mv) { e.preventDefault(); z.x = Math.max(0, Math.min(photo.width - z.w, z.x + mv[0])); z.y = Math.max(0, Math.min(photo.height - z.h, z.y + mv[1])); refresh(); }
-    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); zones = zones.filter((q) => q !== z); selected = null; refresh(); announce('Zone removed'); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); zones = zones.filter((q) => q !== z); selected = null; openId = null; refresh(); announce('Zone removed'); }
   });
 
-  async function save() {
-    saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
-    try {
-      const image = { blob: await toJpeg(photo.canvas, 0.88), width: photo.width, height: photo.height };
-      const thumb = await thumbnail(photo.canvas);
-      await db.saveStandard({ workAreaId: id, image, thumb, zones, sample: isSample });
-      db.requestPersistOnce().catch(() => {});
-      announce('Standard saved'); location.hash = `#/area/${id}`;
-    } catch (e) { showBanner({ text: e.message, kind: 'error' }); saveBtn.disabled = false; saveBtn.textContent = 'Save standard'; }
+  function setBusy(on) {
+    saving = on;
+    if (on) { setOn(saveBtn, false); saveBtn.textContent = 'Saving…'; bar.setStatus('Saving…'); } else validate();
   }
+  /** Everything is prepared before the database is touched (no awaits inside the transaction). */
+  async function prepare() {
+    const img = await storedCopy(photo.canvas);                      // stored copy: <= 1600 px, JPEG 0.85 (the engine still sees the 1280 px working copy)
+    const k = img.scale;
+    const image = { blob: img.blob, width: img.width, height: img.height };
+    const thumb = await thumbnail(photo.canvas);
+    const zs = k < 1 ? zones.map((z) => ({ ...z, x: z.x * k, y: z.y * k, w: z.w * k, h: z.h * k })) : zones;
+    return { image, thumb, zones: zs };
+  }
+  async function save() {
+    if (saving) return;
+    if (isOff(saveBtn)) { focusFix(); return; }
+    setBusy(true);
+    try {
+      const prep = await prepare();
+      if (memory()) {
+        session.standards.set(id, { ...prep, sample: isSample });
+        toast('Standard kept for this session only'); location.hash = `#/area/${id}/audit`; return;
+      }
+      await db.saveStandard({ workAreaId: id, ...prep, sample: isSample });
+      db.requestPersistOnce().catch(() => {});
+      clearBanner('storage'); toast('Standard saved'); location.hash = `#/area/${id}`;
+    } catch (e) {
+      reportSaveFailure(e, { retry: () => save() });
+      if (e && e.code === 'STORAGE_UNAVAILABLE') session.storageUnavailable = true;
+    } finally { setBusy(false); }
+  }
+  // Early warning: probe storage once when the screen opens (does not block the screen).
+  if (!session.storageUnavailable) {
+    db.storageStatus().then((st) => { if (!st.available && !session.storageUnavailable) { showUnavailable('warning'); validate(); } }).catch(() => {});
+  } else showUnavailable('warning');
 }

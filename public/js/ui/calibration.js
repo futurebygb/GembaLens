@@ -41,7 +41,7 @@ export function calibrationEditor(frame, { onChange = () => {} } = {}) {
   function update() {
     draw(); const v = valid(); msg.textContent = v.text;
     pxInfo.textContent = p1 && p2 ? `Line length ${Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]))} px` : '';
-    onChange(v.ok);
+    onChange(v.ok, v.text);
   }
   const toImg = (e) => { const r = canvas.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * W / r.width), Math.round((e.clientY - r.top) * H / r.height)]; };
   let dragIdx = -1;

@@ -18,6 +18,7 @@ export async function renderSettings(root) {
   root.append(h('section', { class: 'card section' }, h('h2', { text: 'Storage on this device' }),
     h('p', { text: `Using ${fmtBytes(st.usage)} of ${fmtBytes(st.quota)} available.` }),
     h('p', { text: st.persisted ? 'Persistent storage is on: the browser will not clear your library to free space.' : 'Persistent storage is off: the browser may clear your library if the device runs low on space. Export a copy from time to time.' }),
+    h('p', { class: 'card-meta', id: 'storage-help', text: "If saving fails, open Gemba Lens in a normal (non-private) tab. Private tabs can block the app from saving." }),
     h('p', { class: 'card-meta', text: 'Safari can delete site data after 7 days without a visit. Export is your backup.' })));
   // export / import
   const importInput = h('input', { type: 'file', accept: 'application/json,.json', id: 'import-file', class: 'visually-hidden', onchange: async () => {

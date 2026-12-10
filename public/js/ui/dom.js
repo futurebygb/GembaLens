@@ -36,14 +36,16 @@ export function announce(text) {
   liveTimer = setTimeout(() => { live.textContent = text; }, 50);
 }
 
-/** Banner under the tab bar: { text, kind: 'info'|'warn'|'error', action?: { label, onclick } } */
-export function showBanner({ text, kind = 'info', action = null, id = 'main' }) {
+/** Banner under the tab bar: { text, kind: 'info'|'warn'|'warning'|'error', details?: string|string[], action?: { label, onclick } } */
+export function showBanner({ text, kind = 'info', action = null, id = 'main', details = null }) {
   const host = document.getElementById('banners');
   if (!host) return;
+  if (kind === 'warning') kind = 'warn';
   host.querySelector(`[data-banner="${id}"]`)?.remove();
+  const lines = [].concat(details || []).map((d) => h('span', { class: 'banner-details', text: d }));
   const b = h('div', { class: `banner banner-${kind}`, role: kind === 'error' ? 'alert' : 'status', 'data-banner': id },
     h('span', { class: 'banner-icon', 'aria-hidden': 'true', text: kind === 'error' ? '!' : kind === 'warn' ? '!' : 'i' }),
-    h('span', { class: 'banner-text', text }),
+    h('span', { class: 'banner-text' }, text, lines),
     action ? h('button', { class: 'btn btn-small', onclick: action.onclick, text: action.label }) : null,
     h('button', { class: 'btn btn-small btn-plain', 'aria-label': 'Dismiss', onclick: () => b.remove(), text: 'Close' }));
   host.append(b);
@@ -107,4 +109,43 @@ export function download(blob, filename) {
   const a = h('a', { href: url, download: filename, class: 'visually-hidden' });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Enable/disable with aria-disabled so the button stays focusable (screen readers can read the reason). */
+export const isOff = (btn) => btn.getAttribute('aria-disabled') === 'true' || btn.disabled;
+export function setOn(btn, on) { if (on) { if (btn.hasAttribute('aria-disabled')) btn.removeAttribute('aria-disabled'); } else if (btn.getAttribute('aria-disabled') !== 'true') btn.setAttribute('aria-disabled', 'true'); }
+
+/** Visible transient status line in the app shell (survives route changes) + screen reader announcement. */
+export function toast(text, ms = 4000) {
+  announce(text);
+  const host = document.getElementById('toasts');
+  if (!host) return;
+  host.replaceChildren();
+  let timer = null, over = false;
+  const t = h('p', { class: 'toast', role: 'status', text, onclick: () => t.remove() });
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => { if (over) arm(); else t.remove(); }, ms); };
+  t.addEventListener('pointerenter', () => { over = true; }); t.addEventListener('pointerleave', () => { over = false; });
+  host.append(t); arm();
+}
+
+/**
+ * Action bar (docs/design/ux/mobile-actions.md section 1): status text left, buttons right (primary last).
+ * Sticky at the bottom on phones, inline on wide screens. `statusId`/`live` let the align hint be the status slot.
+ */
+const root = document.documentElement;
+export function actionBar({ status = '', actions = [], statusId = 'action-status', live = false } = {}) {
+  const statusEl = h('p', { class: 'action-status', id: statusId, ...(live ? { role: 'status', 'aria-live': 'polite' } : {}), text: status });
+  const el = h('div', { class: 'action-bar', role: 'region', 'aria-label': 'Actions' }, statusEl, h('div', { class: 'action-buttons' }, actions));
+  el.statusEl = statusEl;
+  el.setStatus = (t) => { if (statusEl.textContent !== t) statusEl.textContent = t; };
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => root.style.setProperty('--action-bar-h', `${el.isConnected && el.offsetParent !== null ? Math.ceil(el.getBoundingClientRect().height) : 0}px`)).observe(el);
+  }
+  return el;
+}
+// Hide the bar while the on-screen keyboard is open (visualViewport shrinks by > 150 px).
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const check = () => root.classList.toggle('kb-open', vv.scale <= 1.01 && window.innerHeight - vv.height > 150);
+  vv.addEventListener('resize', check);
 }

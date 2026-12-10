@@ -8,6 +8,7 @@ import { renderAudit, renderAuditView } from './ui/audit.js';
 import { renderSpaghetti, renderPathView } from './ui/spaghetti.js';
 import { renderReportBuilder, renderReportView } from './ui/report.js';
 import { renderSettings } from './ui/settings.js';
+import { showUnavailable } from './ui/storage-ui.js';
 
 const ROUTES = [
   [/^#?\/?$/, renderLibrary, 'library'],
@@ -33,6 +34,7 @@ async function route() {
   const found = ROUTES.find(([re]) => re.test(hash));
   document.querySelectorAll('[data-tab]').forEach((a) => a.setAttribute('aria-current', found && a.dataset.tab === found[2] ? 'page' : 'false'));
   if (!found) { clear(view).append(h('p', { text: 'Page not found.' }), h('a', { class: 'btn', href: '#/', text: 'Go to work areas' })); return; }
+  document.documentElement.style.setProperty('--action-bar-h', '0px');
   view.setAttribute('aria-busy', 'true');
   // Each navigation renders into its own container. A slower, older render that finishes late
   // then writes into a detached element instead of replacing the current screen.
@@ -44,7 +46,7 @@ async function route() {
   } catch (e) {
     console.error(e);
     if (my === seq) clear(root).append(h('div', { class: 'card error-state', role: 'alert' }, h('p', { text: e.message || String(e) }), h('a', { class: 'btn', href: '#/', text: 'Go to work areas' })));
-  } finally { if (my === seq) { view.removeAttribute('aria-busy'); view.focus({ preventScroll: true }); window.scrollTo(0, 0); } }
+  } finally { if (my === seq) { view.removeAttribute('aria-busy'); const h1 = root.querySelector('h1'); if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } else view.focus({ preventScroll: true }); window.scrollTo(0, 0); } }
 }
 
 setDBHandlers({
@@ -64,7 +66,10 @@ onEngineStatus((state, info) => {
 });
 
 window.addEventListener('hashchange', route);
-getDB().catch((e) => showBanner({ id: 'db', kind: 'error', text: e.message, action: { label: 'Reload', onclick: () => location.reload() } }));
+getDB().catch((e) => {
+  if (e && e.code === 'STORAGE_UNAVAILABLE') { console.error('[db]', e.domName || e.message); showUnavailable('warning'); }   // memory mode: the app keeps working unsaved
+  else showBanner({ id: 'db', kind: 'error', text: e.message, action: { label: 'Reload', onclick: () => location.reload() } });
+});
 route();
 // Start loading OpenCV in the background after the first screen is up.
 // The timeout matters: on a busy page (or a phone) idle callbacks can be postponed indefinitely.

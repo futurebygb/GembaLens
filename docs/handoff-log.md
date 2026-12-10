@@ -627,3 +627,25 @@ summary: CI installs `chromium webkit`; test step renamed; timeout 20 -> 30 min 
 needs: README lines saying "Chromium only" are stale (routed to Rio with the README update).
 risks: first CI run is the first real check of the WebKit install on ubuntu-latest.
 ```
+
+## Wave 2 result
+**R5 Rio (frontend-web-engineer)** → `public/js/ui/storage-ui.js` (new), `dom.js`, `images.js`, `standard.js`, `audit.js`, `spaghetti.js`, `report.js`, `calibration.js`, `settings.js`, `public/js/app.js`, `public/index.html`, `public/css/app.css`
+```
+HANDOFF
+status: DONE
+summary: A: STORAGE_UNAVAILABLE banner (exact copy) + memory mode ("Continue without saving" -> audit runs to 60%, no Save,
+  "Results can't be saved in this tab."); QUOTA and generic messages with "Details: <name>"; console.error real name; startup
+  warning; storageStatus() probe on the standard screen; stored copy capped 1600 px / JPEG 0.85 (engine input unchanged; sample
+  audit from a DB-reloaded standard still 60%); decodePhoto retries without imageOrientation; iOS < 16.4 message.
+  B: sticky .action-bar <= 700 px on standard, audit result, align, calibration, tracking, spaghetti result, report; zone count
+  + disabled reasons; compact zone list (button.zone-toggle, one open); toasts in #toasts survive route changes.
+  C: #align-hint "Tap the same 4 corners on both photos to continue (n of 4)" ... "Ready: check zones"; a point counts only
+  when X and Y are filled (typing only point 4 no longer enables Check zones).
+  Found + fixed a WebKit bug: tapping Save standard while a name field had focus dropped the click (blur rewrote the button).
+evidence: unit 33/33; Playwright 61/61 all projects incl. iphone-webkit; 390x844 screenshots checked (bar visible, y 603-664).
+needs: Vera (AC-MOB-01..06 + point-4 test) · Juno (in-memory session store, element.style.setProperty).
+risks: no Undo for zone removal; two-button bar wraps to ~92 px; toast role=status + announce may double-read.
+```
+## Wave 3: reviews + UI tests (parallel)
+Dispatched: D3 Dana reviews Rio's save paths + memory store · W3 Wren reviews screens against the spec · T4 Tess reviews
+image prep (engine input unchanged) · J3 Juno privacy/security of the new data path · V7 part 2 Vera writes the UI flow specs.

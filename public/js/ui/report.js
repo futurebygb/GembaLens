@@ -1,19 +1,20 @@
 // Kaizen Report: before vs. after (5S Snap score, walking distance, % change). Owner: Rio (frontend-web-engineer).
 // Rules: docs/lean/wording-and-metrics.md section 3 (Kai). Metrics are snapshotted when saved.
-import { h, clear, announce, showBanner, fmtDate, fmtFt, labelText, dialog } from './dom.js';
+import { h, clear, announce, clearBanner, actionBar, toast, fmtDate, fmtFt, labelText, dialog } from './dom.js';
 import * as db from '../db/db.js';
+import { session, COPY, loadArea, orFallback, reportSaveFailure } from './storage-ui.js';
 import { computeKaizen, describeWalkingChange, describeScoreChange } from './kaizen-metrics.js';
 
 const FOOTER = 'Numbers are measured from photos and video on this device. Check them at the gemba before acting.';
 
 export async function renderReportBuilder(root, { id }) {
-  const wa = await db.getWorkArea(id);
+  const wa = await loadArea(id);
   clear(root);
   if (!wa) { root.append(h('p', { text: 'This work area no longer exists.' })); return; }
-  const [audits, paths] = await Promise.all([db.listAudits(id), db.listPaths(id)]);
+  const [audits, paths] = await orFallback(() => Promise.all([db.listAudits(id), db.listPaths(id)]), [[], []]);
   root.append(h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/', text: 'Work areas' }), ' / ', h('a', { href: `#/area/${id}`, text: wa.name }), ' / ', h('span', { 'aria-current': 'page', text: 'Kaizen Report' })),
     h('div', { class: 'page-head' }, h('h1', { text: 'New Kaizen Report' }), h('p', { class: 'lede', text: 'Compare before and after for this work area.' })));
-  if (!audits.length && !paths.length) { root.append(h('div', { class: 'empty' }, h('p', { text: 'Save at least two 5S audits or two walking paths first (one before, one after).' }))); return; }
+  if (!audits.length && !paths.length) { root.append(h('div', { class: 'empty' }, h('p', { text: session.storageUnavailable ? COPY.compare : 'Save at least two 5S audits or two walking paths first (one before, one after).' }))); return; }
   // defaults: oldest "before", newest "after" (lists are newest first)
   const pick = (list, label, newest) => { const l = list.filter((x) => x.label === label); return (newest ? l[0] : l[l.length - 1]) || null; };
   const sel = (name, list, fmt, def) => h('select', { id: name, name }, h('option', { value: '', text: '— none —' }),
@@ -29,14 +30,15 @@ export async function renderReportBuilder(root, { id }) {
   };
   const fl = (label, el, hint) => h('label', { class: 'field' }, h('span', { class: 'field-label', text: label }), el, hint ? h('span', { class: 'field-hint', text: hint }) : null);
   const preview = h('div', { class: 'stack' });
-  const saveBtn = h('button', { class: 'btn btn-primary', id: 'save-report', text: 'Save report' });
-  const form = h('form', { class: 'card stack', onsubmit: (e) => e.preventDefault(), oninput: update, onchange: update },
+  const saveBtn = h('button', { class: 'btn btn-primary', id: 'save-report', type: 'submit', form: 'report-form', 'aria-describedby': 'action-status', text: 'Save report' });
+  const bar = actionBar({ status: 'Pick a before and an after', actions: [saveBtn] });
+  const form = h('form', { class: 'card stack', id: 'report-form', onsubmit: (e) => e.preventDefault(), oninput: update, onchange: update },
     fl('Title', f.title),
     h('div', { class: 'two-up' }, fl('Before 5S audit', f.ba), fl('After 5S audit', f.aa)),
     h('div', { class: 'two-up' }, fl('Before walking path', f.bp), fl('After walking path', f.ap)),
     h('div', { class: 'two-up' }, fl('Cycles per day', f.cpd, 'Needed for the yearly figure.'), fl('Working days per year', f.dpy)),
-    fl('Problem', f.problem), fl('Change made', f.change), fl('Next step (Sustain)', f.next), saveBtn);
-  root.append(form, h('h2', { text: 'Preview' }), preview);
+    fl('Problem', f.problem), fl('Change made', f.change), fl('Next step (Sustain)', f.next));
+  root.append(form, h('h2', { text: 'Preview' }), preview, bar);
   const byId = (list, v) => list.find((x) => x.id === v) || null;
   function current() {
     const input = { beforeAudit: byId(audits, f.ba.value), afterAudit: byId(audits, f.aa.value), beforePath: byId(paths, f.bp.value), afterPath: byId(paths, f.ap.value), cyclesPerDay: f.cpd.value, daysPerYear: f.dpy.value };
@@ -45,7 +47,7 @@ export async function renderReportBuilder(root, { id }) {
   function update() {
     const { input, m } = current(); clear(preview);
     preview.append(reportBody({ title: f.title.value, createdAt: Date.now(), metrics: m, notes: { problem: f.problem.value, change: f.change.value, next: f.next.value } }));
-    saveBtn.disabled = !(m.fiveS || m.walking);
+    saveBtn.disabled = !(m.fiveS || m.walking); bar.setStatus(saveBtn.disabled ? 'Pick a before and an after' : 'Ready to save');
     return { input, m };
   }
   saveBtn.addEventListener('click', async () => {
@@ -54,8 +56,12 @@ export async function renderReportBuilder(root, { id }) {
       const r = await db.saveReport({ workAreaId: id, title: f.title.value || 'Kaizen Report',
         before: { auditId: input.beforeAudit?.id || null, pathId: input.beforePath?.id || null }, after: { auditId: input.afterAudit?.id || null, pathId: input.afterPath?.id || null },
         metrics: m, notes: { problem: f.problem.value, change: f.change.value, next: f.next.value } });
-      announce('Report saved'); location.hash = `#/report/${r.id}`;
-    } catch (e) { showBanner({ text: e.message, kind: 'error' }); saveBtn.disabled = false; }
+      clearBanner('storage'); toast('Report saved'); location.hash = `#/report/${r.id}`;
+    } catch (e) {
+      const f = reportSaveFailure(e, { retry: () => saveBtn.click() });
+      if (f.unavailable) { saveBtn.remove(); bar.setStatus(COPY.noSave); return; }
+      saveBtn.disabled = false; update();
+    }
   });
   update();
 }
