@@ -838,3 +838,29 @@ needs: Vera / Mira: a x50 soak of AC-MOB-04 on iphone-webkit.
 ```
 Mira check (engine frozen): the decodePhoto output was hashed with and without willReadFrequently for the three sample
 photos in Chromium and WebKit. Every hash is identical, so the 5S engine input is unchanged.
+
+## Gate and release (Mira)
+- AC-MOB-04 x50 on iphone-webkit with 1 worker, nothing else running: 50/50 (before the fix: 3/50 crashed).
+- Final gate `npm run test:unit && npx playwright test --trace off`, run twice with nothing else running:
+
+  | Project | Run 1 | Run 2 |
+  |---|---|---|
+  | chromium (desktop) | 31/31 | 31/31 |
+  | pixel-chromium | 27/27 | 27/27 |
+  | iphone-chromium | 27/27 | 27/27 |
+  | iphone-webkit | 27/27 | 27/27 |
+  | total (0 flaky, 0 skipped) | 112/112 | 112/112 |
+
+  Unit tests: 34/34 in both runs.
+- Juno's GO condition (full Chromium + WebKit suite green) is met. **Released**: main fast-forwarded.
+- 5S engine (public/js/cv/**) untouched; tools/run-5s-eval.mjs not run. The decode change was verified pixel-identical.
+
+**Open items**
+- No real iPhone or Android device tested. The iPhone results come from Playwright WebKit with an iPhone 13 profile (safe-area insets are 0 there, and real quota and 7-day eviction are not exercised).
+- CI's first WebKit run (Bo's workflow change) has not been verified yet.
+- Tablet layout (Wren 11; the breakpoint stays at 700 px) and Undo for zone removal are deferred.
+- iOS < 17.2 `imageOrientation` behaviour is unverified (the retry only fires on TypeError).
+- getOne can reject with a raw unmapped IDB DOMException that orFallback won't catch (Dana, low).
+- The Playwright config reuses the server on port 4173 outside CI, so parallel local runs can attach to another run's
+  server (Vera/Bo, low).
+- Quill: knowledge notes (WebKit Blob in IDB, the WebKit cross-thread GPU bitmap crash, iOS floors). Sable: action bar contrast check.
