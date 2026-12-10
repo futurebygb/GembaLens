@@ -8,6 +8,11 @@ export default defineConfig({
   reporter: [['list']],
   use: { baseURL: 'http://localhost:4173', trace: 'off', acceptDownloads: true },
   webServer: { command: 'node tests/server/serve.mjs 4173', url: 'http://localhost:4173/index.html', reuseExistingServer: !process.env.CI, timeout: 30_000 },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'],
-    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } } }],
+  projects: [
+    { name: 'chromium', testIgnore: 'mobile.spec.mjs', use: { ...devices['Desktop Chrome'],
+      launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } } },
+    // Phone viewports (touch, mobile user agent, device scale factor) on Chromium. AC-MOB-01..04.
+    { name: 'mobile-pixel', testMatch: 'mobile.spec.mjs', use: { ...devices['Pixel 7'] } },
+    { name: 'mobile-iphone', testMatch: 'mobile.spec.mjs', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+  ],
 });

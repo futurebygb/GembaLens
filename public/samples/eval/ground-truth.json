@@ -1,0 +1,453 @@
+{
+  "standard": "../5s-standard.jpg",
+  "zones": "../5s-sample-zones.json",
+  "generator": "tools/make-5s-eval.py",
+  "note": "Synthetic audit photos drawn by tools/make-5s-eval.py from the sample shadow board. Statuses: ok = the standard tool is home; missing = the standard tool is not in its zone (a look-alike in the slot still counts as missing); misplaced = the standard tool is visible elsewhere in the photo.",
+  "images": [
+    {
+      "file": "eval-01.jpg",
+      "title": "front, normal light, all home",
+      "tags": [
+        "baseline"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "eval-02.jpg",
+      "title": "front, wrench missing",
+      "tags": [
+        "baseline"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-03.jpg",
+      "title": "slight left turn, tape out of place",
+      "tags": [
+        "angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-04.jpg",
+      "title": "slight right turn, dim",
+      "tags": [
+        "angle",
+        "dim"
+      ],
+      "lighting": "dim",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-05.jpg",
+      "title": "from below, warm light",
+      "tags": [
+        "angle",
+        "warm"
+      ],
+      "lighting": "warm",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-06.jpg",
+      "title": "from above, cool light",
+      "tags": [
+        "angle",
+        "cool"
+      ],
+      "lighting": "cool",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "eval-07.jpg",
+      "title": "close up",
+      "tags": [
+        "distance"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-08.jpg",
+      "title": "further away",
+      "tags": [
+        "distance"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-09.jpg",
+      "title": "far away",
+      "tags": [
+        "distance",
+        "warm"
+      ],
+      "lighting": "warm",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "eval-10.jpg",
+      "title": "dim workshop",
+      "tags": [
+        "dim"
+      ],
+      "lighting": "dim",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-11.jpg",
+      "title": "very dim, all home",
+      "tags": [
+        "dim"
+      ],
+      "lighting": "very_dim",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "eval-12.jpg",
+      "title": "warm tungsten light, all home",
+      "tags": [
+        "warm"
+      ],
+      "lighting": "warm",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "eval-13.jpg",
+      "title": "lamp glare on the board",
+      "tags": [
+        "glare"
+      ],
+      "lighting": "glare",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-14.jpg",
+      "title": "large glare patch",
+      "tags": [
+        "glare"
+      ],
+      "lighting": "glare_big",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-15.jpg",
+      "title": "diagonal shadow",
+      "tags": [
+        "shadow"
+      ],
+      "lighting": "shadow_diag",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-16.jpg",
+      "title": "shadow band across the tools",
+      "tags": [
+        "shadow"
+      ],
+      "lighting": "shadow_band",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "eval-17.jpg",
+      "title": "soft shadow blob, all home",
+      "tags": [
+        "shadow"
+      ],
+      "lighting": "shadow_blob",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "eval-18.jpg",
+      "title": "overexposed, nudged tools",
+      "tags": [
+        "bright"
+      ],
+      "lighting": "bright",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "eval-19.jpg",
+      "title": "two out of place, one missing",
+      "tags": [
+        "angle",
+        "cool"
+      ],
+      "lighting": "cool",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "misplaced",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "eval-20.jpg",
+      "title": "blurry phone shot",
+      "tags": [
+        "blur"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-21.jpg",
+      "title": "HARD look-alike wrench in the wrench slot",
+      "tags": [
+        "hard",
+        "look-alike"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-22.jpg",
+      "title": "HARD look-alike screwdriver (blue)",
+      "tags": [
+        "hard",
+        "look-alike"
+      ],
+      "lighting": "warm",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-23.jpg",
+      "title": "HARD rag partly covering the hammer",
+      "tags": [
+        "hard",
+        "occlusion"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "eval-24.jpg",
+      "title": "HARD clipboard over pliers and tape",
+      "tags": [
+        "hard",
+        "occlusion"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "eval-25.jpg",
+      "title": "HARD extreme side angle",
+      "tags": [
+        "hard",
+        "extreme-angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-26.jpg",
+      "title": "HARD extreme angle from above + dim",
+      "tags": [
+        "hard",
+        "extreme-angle",
+        "dim"
+      ],
+      "lighting": "dim",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "eval-27.jpg",
+      "title": "HARD very far away",
+      "tags": [
+        "hard",
+        "distance"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    }
+  ]
+}

@@ -34,12 +34,16 @@ async function route() {
   document.querySelectorAll('[data-tab]').forEach((a) => a.setAttribute('aria-current', found && a.dataset.tab === found[2] ? 'page' : 'false'));
   if (!found) { clear(view).append(h('p', { text: 'Page not found.' }), h('a', { class: 'btn', href: '#/', text: 'Go to work areas' })); return; }
   view.setAttribute('aria-busy', 'true');
+  // Each navigation renders into its own container. A slower, older render that finishes late
+  // then writes into a detached element instead of replacing the current screen.
+  const root = h('div', { class: 'route-root' });
+  clear(view).append(root);
   try {
-    const c = await found[1](view, hash.match(found[0]));
+    const c = await found[1](root, hash.match(found[0]));
     if (my === seq) cleanup = c; else if (typeof c === 'function') c();
   } catch (e) {
     console.error(e);
-    clear(view).append(h('div', { class: 'card error-state', role: 'alert' }, h('p', { text: e.message || String(e) }), h('a', { class: 'btn', href: '#/', text: 'Go to work areas' })));
+    if (my === seq) clear(root).append(h('div', { class: 'card error-state', role: 'alert' }, h('p', { text: e.message || String(e) }), h('a', { class: 'btn', href: '#/', text: 'Go to work areas' })));
   } finally { if (my === seq) { view.removeAttribute('aria-busy'); view.focus({ preventScroll: true }); window.scrollTo(0, 0); } }
 }
 
@@ -63,4 +67,5 @@ window.addEventListener('hashchange', route);
 getDB().catch((e) => showBanner({ id: 'db', kind: 'error', text: e.message, action: { label: 'Reload', onclick: () => location.reload() } }));
 route();
 // Start loading OpenCV in the background after the first screen is up.
-(window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => engine.start().catch(() => {}));
+// The timeout matters: on a busy page (or a phone) idle callbacks can be postponed indefinitely.
+(window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => engine.start().catch(() => {}), { timeout: 2000 });

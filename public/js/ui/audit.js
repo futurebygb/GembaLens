@@ -36,9 +36,12 @@ export async function renderAudit(root, { id }) {
 
   const body = h('div', { class: 'stack' }); root.append(body);
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'aud-file', class: 'visually-hidden', onchange: () => fileInput.files[0] && start(fileInput.files[0], false) });
+  // Phones: the camera input opens the rear camera (capture); the file input opens the photo library / files.
+  const cameraInput = h('input', { type: 'file', accept: 'image/*', capture: 'environment', id: 'aud-camera', class: 'visually-hidden', onchange: () => cameraInput.files[0] && start(cameraInput.files[0], false) });
   const chooser = h('div', { class: 'card chooser' },
     h('p', { text: 'Take the audit photo from about the same spot as the standard.' }),
-    h('label', { for: 'aud-file', class: 'btn btn-primary', text: 'Choose audit photo' }), fileInput,
+    h('label', { for: 'aud-camera', class: 'btn btn-primary', text: 'Take audit photo' }), cameraInput,
+    h('label', { for: 'aud-file', class: 'btn', text: 'Choose audit photo' }), fileInput,
     std.sample ? h('button', { class: 'btn', id: 'use-sample-audit', text: 'Sample audit photo: before', onclick: async () => start(await fetchSample('5s-audit.jpg'), true, 'before') }) : null,
     std.sample ? h('button', { class: 'btn', id: 'use-sample-audit-after', text: 'Sample audit photo: after', onclick: async () => start(await fetchSample('5s-audit-after.jpg'), true, 'after') }) : null);
   let defaultLabel = 'after';

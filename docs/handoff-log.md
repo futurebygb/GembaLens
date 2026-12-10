@@ -160,5 +160,20 @@ README with run/test/deploy steps and this summary. Nothing ships without QA res
 
 **Likely cause:** a browser extension (password managers, translators, grammar checkers and ad blockers often inject `about:srcdoc` iframes). A `srcdoc` frame inherits the page's CSP, so the extension's inline code is blocked, and the error is harmless to the app. **To confirm:** open the site in an Incognito window with extensions off (or a clean Chrome profile); the errors should be gone. Our strict page CSP stays as it is (D7).
 
+## Course final: 5S evaluation set, test results page, mobile, CV technique table (2026-12-10)
+**Honesty note (same as the build session):** the orchestrator had no `Agent` tool in this session, so Mira did each task in the owning expert's role and only in that expert's paths, and the reviews below are role-based checklists backed by automated tests, not separate agent runs.
+
+| Task | Role (owner) | Files | Check |
+|---|---|---|---|
+| Synthetic eval set: 27 audit photos of the sample board, ground truth per zone | Vera (qa) | `tools/make-5s-eval.py`, `public/samples/eval/eval-*.jpg`, `ground-truth.json` | AC-EVAL-01 |
+| Run the real pipeline (Chromium, app's photo intake + CV worker, default options) and record results | Vera (qa) | `tools/run-5s-eval.mjs`, `public/samples/eval/results.json`, `result-*.jpg` | AC-EVAL-02 |
+| "Test results" section with accuracy, confusion table, score MAE, two real failures | Rio (frontend), wording Kai (lean) | `public/how-it-works.html` | AC-EVAL-03/04 (page numbers = results.json), axe on the page |
+| Phone: camera input (`capture="environment"`) next to the library input for standard and audit photos; compact non-sticky top bar on phones; "Create" button no longer pushed out of its card; route renders isolated per navigation; engine start no longer waits forever for an idle period | Rio (frontend) | `public/js/ui/standard.js`, `public/js/ui/audit.js`, `public/css/app.css`, `public/js/app.js` | AC-MOB-01..04 on Pixel 7 and iPhone 13 viewports (Chromium) |
+| Phone projects + spec | Vera (qa) | `playwright.config.mjs`, `tests/e2e/mobile.spec.mjs`, `tests/unit/eval-results.test.mjs` | `npm test` |
+| README: who it is for, CV technique → lab → file table, eval summary | Mira | `README.md` | links point at real files |
+
+**Results (recorded run):** 27 images / 135 zones, zone accuracy 60.0% (81/135), 5S Snap score MAE 30.8 points over 26 aligned photos, 1 alignment failure (very distant shot). Thresholds were **not** changed; the weak spots (dim light, glare, hard shadows, out-of-place search) are open items to fix and then check on a *new* test set.
+**Reviews:** Juno: the camera input returns a file that is handled exactly like an upload (decoded on the device, the standard stored as before); no new network, storage or media API; eval images have no people → GO. Kai: "5S Snap score", Set in Order limits and the honest-claims rule kept on the page. Wren: axe 0 violations on How it works (light and dark); phone layout checks added. Tess/Otto: no change to `public/js/cv/**` or `public/js/worker/**`.
+
 ## Sources
 [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) · [Netlify headers](https://docs.netlify.com/manage/routing/headers/) · [OpenCV.js 4.13.0](https://docs.opencv.org/4.13.0/d5/d10/tutorial_js_root.html)

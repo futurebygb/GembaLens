@@ -16,8 +16,11 @@ export async function renderStandard(root, { id }) {
   let photo = null, zones = [], selected = null, isSample = false;
 
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'std-file', class: 'visually-hidden', onchange: () => { if (fileInput.files[0]) load(fileInput.files[0], false); } });
+  // Phones: "Take photo" opens the rear camera (capture), "Choose photo" opens the photo library / files.
+  const cameraInput = h('input', { type: 'file', accept: 'image/*', capture: 'environment', id: 'std-camera', class: 'visually-hidden', onchange: () => { if (cameraInput.files[0]) load(cameraInput.files[0], false); } });
   const chooser = h('div', { class: 'card chooser' },
-    h('label', { for: 'std-file', class: 'btn btn-primary', text: 'Choose photo' }), fileInput,
+    h('label', { for: 'std-camera', class: 'btn btn-primary', text: 'Take photo' }), cameraInput,
+    h('label', { for: 'std-file', class: 'btn', text: 'Choose photo' }), fileInput,
     h('button', { class: 'btn', id: 'use-sample-standard', text: 'Use sample photo', onclick: async () => load(await fetchSample('5s-standard.jpg'), true) }),
     h('p', { class: 'card-meta', text: 'The photo stays on this device.' }));
   body.append(chooser);

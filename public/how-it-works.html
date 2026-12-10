@@ -60,6 +60,43 @@
       </ul>
       <p>More detail and every source: <a href="/resources.html">Resources</a>.</p>
     </section>
+
+    <section aria-labelledby="h-tests" id="test-results">
+      <h2 id="h-tests">Test results: how often 5S Snap is right</h2>
+      <p><strong>The test set.</strong> <span data-eval="images">27</span> audit photos of the sample shadow board (the same board and 5 zones as the built-in sample), so <span data-eval="zones">135</span> zones to judge. Every photo is <strong>synthetic: we generated it ourselves</strong> with a script (<code>tools/make-5s-eval.py</code>) that redraws the board with tools at home, missing or moved to the shelf, then changes the camera angle and distance, the light (dim, very dim, warm, cool, overexposed, lamp glare, hard shadows), blur, and adds harder cases: a look-alike tool in a slot, a rag or clipboard covering part of a tool, extreme angles and a very distant shot. The right answer for every zone is in <a href="/samples/eval/ground-truth.json">ground-truth.json</a>. No real workplace photos are in this set, so real photos may do better or worse.</p>
+      <p><strong>How it was run.</strong> The real 5S Snap pipeline, in Chromium, through the same photo loading and the same Web Worker the app uses (<code>tools/run-5s-eval.mjs</code>), with the app's default settings. No setting was changed or tuned on these photos. Every result is in <a href="/samples/eval/results.json">results.json</a>.</p>
+
+      <ul>
+        <li><strong>Zone accuracy: <span data-eval="accuracy">60.0%</span></strong> (<span data-eval="zonesRight">81</span> of 135 zones judged correctly). Photos where every zone was right: 7 of 27.</li>
+        <li><strong>5S Snap score error: <span data-eval="mae">30.8</span> points</strong> on average (mean absolute error between the app's score and the true score, over the 26 photos that lined up automatically).</li>
+        <li><strong>Alignment:</strong> 26 of 27 photos lined up automatically. The very distant shot did not ("The photos look too different in scale"); in the app you would line it up by hand. Its 5 zones count as wrong above.</li>
+        <li><strong>Where it works and where it does not:</strong> in even light it is right (the 2 even-light baseline photos and the blurry photo: 15 of 15 zones). Dim light: 1 of 20 zones. Lamp glare: 3 of 10. Hard shadows: 7 of 15.</li>
+      </ul>
+
+      <table class="table" aria-describedby="confusion-note">
+        <caption class="footnote" id="confusion-note">Rows: the right answer. Columns: what the app said. Correct answers are on the diagonal.</caption>
+        <thead><tr><th scope="col">Right answer</th><th scope="col">App: OK</th><th scope="col">App: Missing</th><th scope="col">App: Out of place</th><th scope="col">Not scored (no alignment)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">OK (110 zones)</th><td><strong>69</strong></td><td>36</td><td>1</td><td>4</td></tr>
+          <tr><th scope="row">Missing (16)</th><td>5</td><td><strong>10</strong></td><td>0</td><td>1</td></tr>
+          <tr><th scope="row">Out of place (9)</th><td>2</td><td>5</td><td><strong>2</strong></td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p>The most common mistake is calling a tool <em>Missing</em> when it is at home (36 zones), almost always in dim light, glare or shadow. Out of place is the hardest answer: only 2 of 9 moved tools were found on the shelf.</p>
+
+      <h3>Two real failures from this run</h3>
+      <div class="two-up">
+        <figure>
+          <img class="result-img" src="/samples/eval/result-11.jpg" width="800" height="538" loading="lazy" alt="Very dim photo of the shadow board with every tool at home; the app marked all five zones Missing.">
+          <figcaption><strong>Very dim light, every tool at home: the app said 0%, the truth is 100%.</strong> The photo is about a third as bright as the standard. Evening out the light helps, but the dark photo's grain and lost detail still make most of every zone look "changed" (85–91% of each zone). A changed zone is then searched for the tool: the app found each tool right where it belongs (match 0.93–0.98) but, because it had not <em>moved</em>, it reported <em>Missing</em> instead of <em>OK</em>. Take audit photos in the same light as the standard.</figcaption>
+        </figure>
+        <figure>
+          <img class="result-img" src="/samples/eval/result-22.jpg" width="800" height="538" loading="lazy" alt="Shadow board with a blue screwdriver in the red screwdriver's slot; the app marked the slot OK.">
+          <figcaption><strong>Look-alike tool: a blue screwdriver hangs in the red screwdriver's slot, and the app said OK.</strong> The app compares brightness, not color. The blue handle is about as bright as the red one and has the same shape, so only 5% of the zone changed, below the 12% needed to call a zone changed. A shadow board cannot tell two tools of the same shape apart either; a person still checks that the right tool is home.</figcaption>
+        </figure>
+      </div>
+      <p class="footnote">Ground truth and results are synthetic test data generated by Gemba Lens itself; they measure the method, not your workplace. Re-run with <code>python3 -I tools/make-5s-eval.py</code> then <code>node tools/run-5s-eval.mjs</code>.</p>
+    </section>
   </main>
   <footer class="footer"><p>Gemba Lens runs 100% in your browser. <a href="/#/">Open the app</a></p></footer>
 </body>
