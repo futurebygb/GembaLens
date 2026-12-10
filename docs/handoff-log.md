@@ -810,3 +810,17 @@ risks: an unmapped raw IDB request error in getOne would bypass orFallback (open
 Mira red/green check: with the pre-fix library.js (8c37079), AC-MOB-14 FAILS on pixel-chromium and iphone-webkit (an
 unhandled DBError in the console, no banner). With the fix (5c67eb2) it passes on both. The test is proven to catch the bug.
 V9 note: Vera's own attempt to swap public/ files was refused by the permission system (outside her ownership). Mira did the check.
+
+**T5 Tess (wasm-expert)**: crash investigation (scratch only, no repo files)
+```
+HANDOFF
+status: DONE
+summary: The AC-MOB-04 "Page crashed" is a native WebKit release-assertion abort (SIGILL at libWPEWebKit+0x613999d and
+  +0x613a168) in Skia's GPU resource cache. grab() in frame-pump.js makes GPU-backed ImageBitmaps on the main thread;
+  the CV worker draws and closes them on another thread. Evidence: a core dump; a minimal reproduction without
+  OpenCV/app code (4/6 crash, versus 0/10 with willReadFrequently); AC-MOB-04 3/50 before and 0/50 with the one-line fix.
+  Distance is 69.9 ft in every run either way. The Wasm heap stays flat at 128 MiB (no leak), and RSS is normal.
+needs: Rio (willReadFrequently in grab()) · Vera (re-run x50; avoid a shared port 4173: reuseExistingServer attached to
+  another agent's server and 6 of 10 runs got ECONNREFUSED) · Tess (PROTOCOL.md rule).
+```
+Routing (Mira): R8 Rio (frame-pump.js) and T6 Tess (PROTOCOL.md) in parallel; then Mira runs the x50 repeat and the final gate alone (no parallel servers).
