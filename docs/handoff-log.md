@@ -404,3 +404,15 @@ risks: v2 trades false "Missing" for false color "Out of place" under glare/shad
 - Note for the record: `npm test` was run twice by Vera in V4 (the test suite, not the test set). The test set itself was run once.
 
 ## Wave 5: page + README
+
+**J1 Juno (privacy-security-reviewer), release review 9710ee2..54e6ce3**
+```
+HANDOFF
+status: GO (conditional: re-check Rio's how-it-works.html + README rewrite when it lands)
+summary: no frames/faces stored or sent; no new network origins; _headers unchanged; error details plain data only,
+  details.what never rendered; textContent everywhere; debug never stored; synthetic images have no people/faces/brands,
+  no EXIF; no file > 9 MB (largest opencv.wasm ~8 MB), public/ 18 MB.
+needs (non-blocking): Rio - map remaining spaghetti.js:104 error codes to fixed copy · Otto - drop zone name from BAD_ZONE
+  message · Quill - knowledge gap on worker CSP 'unsafe-eval' and the error details contract.
+```
+Routing: re-check of the page goes to Juno after R3. Non-blocking hygiene items recorded as open (not in scope; engine stays frozen).
