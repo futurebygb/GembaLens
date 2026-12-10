@@ -455,3 +455,20 @@ summary: content honest, arithmetic checked (row sums, diagonals, percents). MUS
 needs: Rio (apply) · Sable (dark-mode contrast of 13 px footnote/reason text) · Vera (axe + test for "(correct)").
 ```
 Routing: held until Kai's K3 review arrives, then one combined change list goes to Rio (single writer for the page).
+
+**K3 Kai (lean-ci-expert), honesty review of R3**
+```
+HANDOFF
+status: CHANGES REQUESTED (numbers all verified; omissions and wording)
+summary: put the v2 trade-off (false Out of place under glare/shadow) next to the gains; eval-14 caption has an unsupported
+  causal claim and omits that v1 was also wrong there (20 -> 40, truth 80); conditions table hides weaker rows (distance 14/20);
+  explain align-failure counting; conflict affects 1 zone, not "some"; add one-board + same-color look-alike limit;
+  README needs the "not a promise" line and the 6 color-check zones.
+needs: Rio (corrections 1-15) · Otto (confirm eval-21 wrench colour) · Vera (re-check page vs data).
+```
+**Merge of W1 + K3 (Mira):** one change list to Rio (R4). Conflicts resolved:
+- Method paragraph stays **verbatim** (Kai's approved text; a unit test checks it). Wren's shortening declined.
+- Confusion tables stay **visible** (the user asked for them); only the data-file list is restructured, no folding of results.
+- Conflict note: Wren's plain wording + Kai's "Version 1 called the same zone OK, which hid the problem."
+- eval-21 wrench colour answered from the generator code (darker gray adjustable wrench vs the standard's lighter wrench), so no Otto dispatch.
+- Reason line keeps a straight apostrophe (matches tests and docs); "Check it by eye." added.
