@@ -242,3 +242,14 @@ needs: Rio - global `[hidden] { display: none !important; }` in app.css; check o
 risks: other tests waiting on visibility inside hidden containers may share the latent race until the CSS fix lands.
 ```
 Routing: fixed, not quarantined. CSS fix dispatched to Rio (R0) now; it touches only app.css, disjoint from Otto's files.
+
+**R0 Rio (frontend-web-engineer)** → `public/css/app.css`, `public/js/ui/standard.js`
+```
+HANDOFF
+status: DONE
+summary: global [hidden] { display: none !important } after the base reset; Add zone handler returns early when no photo.
+  Audit: only two hidden-attribute uses (zone editor, #use-sample-zones), both in standard.js; other screens unaffected.
+evidence: five-s + mobile specs 12/12 on chromium, mobile-pixel, mobile-iphone.
+needs: none   risks: rest of e2e not run by Rio (covered by Vera's full run in wave 6).
+```
+Review: Vera's root-cause analysis (V2) is the review of this fix; full suite re-run is in wave 6.

@@ -37,6 +37,7 @@ export async function renderStandard(root, { id }) {
     h('div', { class: 'card zone-panel' }, h('h2', { text: 'Zones' }),
       h('p', { class: 'card-meta', text: 'Drag on the photo, or add a zone and type its position.' }),
       h('div', { class: 'row wrap' }, h('button', { class: 'btn', id: 'add-zone', text: 'Add zone', onclick: () => {
+        if (!photo) return;
         const w = Math.round(photo.width / 6), hh = Math.round(photo.height / 4);
         addZone({ x: Math.round(photo.width / 2 - w / 2), y: Math.round(photo.height / 2 - hh / 2), w, h: hh });
       } }), sampleZonesBtn),

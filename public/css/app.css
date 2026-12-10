@@ -8,6 +8,8 @@ h1 { font-size: clamp(26px, 4vw, var(--text-large)); font-weight: 700; letter-sp
 h2 { font-size: var(--text-title2); font-weight: 650; }
 h3 { font-size: var(--text-title3); font-weight: 600; margin-top: var(--space-4); }
 p { margin: 0 0 var(--space-3); }
+/* Author display rules (e.g. .editor { display: grid }) must not defeat the hidden attribute. */
+[hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; border-radius: 6px; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip-link { position: absolute; left: -999px; top: 8px; background: var(--bg-elevated); padding: 8px 12px; border-radius: 10px; z-index: 100; }
