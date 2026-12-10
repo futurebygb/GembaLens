@@ -32,7 +32,20 @@ Unsolicited: `{ type: 'ready' }`, `{ type: 'fatal', message }`. Bitmaps and pixe
 | `colorDiff` | integer 0..200 | median CIE Lab ΔE over the tool pixels at home after the local lighting gain. `200` = no comparable pixels (or ΔE ≥ 200, clamped) |
 | `debug` | object | **only when `opts.debug` is true** (dev/tuning). Raw features, shape not part of the contract: do not use it in the UI or store it |
 
-Alignment failure: `ok: false`, `error.code = 'ALIGN_FAILED'` → the UI offers manual 4-corner alignment.
+## Errors
+Every failure replies `{ id, ok: false, error: { name, code, message, details? } }`; the client rejects with an `EngineError` carrying the same `name`, `code`, `message` and `details` (`null` when absent). `details` is plain data only (dropped to `null` if not structured-cloneable): never Mats, never pixels.
+
+| code | from | meaning / UI action |
+|---|---|---|
+| `ALIGN_FAILED` | `five-s.js` (`name: 'AlignError'`) | ORB alignment failed or was unreliable. `details`: `{ features?: [std, aud], matches?, inliers? }`. The UI offers manual 4-corner alignment. |
+| `BAD_ZONE` | `five-s.js` | A zone is invalid for this photo (e.g. outside the image or too small). `details` per opencvjs-expert's five-s.js. The UI asks the user to fix the zone. Passed through unchanged. |
+| `CV_EXCEPTION` | worker (`name: 'CvException'`) | OpenCV threw a C++ exception (Emscripten throws it as a bare number: the exception pointer). `message: 'OpenCV error inside the vision engine (code <ptr>)'`, `details: { ptr, what }` where `what` is the OpenCV text from `cv.exceptionFromPtr` (≤ 300 chars, dev diagnostics only, may be `null`). The worker resets the Wasm stack pointer, so the engine stays usable: no restart needed. A bug in our pipeline, not user error. |
+| `NO_SESSION` | worker | `track:frame` / `track:end` without `track:start`. |
+| `TIMEOUT` | client | The request exceeded its timeout; the engine was restarted (see Recovery). |
+| `RESTARTED` / `STOPPED` | client | Pending requests failed because the engine was restarted / stopped. |
+| `INIT_FAILED` / `WORKER_ERROR` / `MESSAGE_ERROR` / `POST_FAILED` | client | OpenCV failed to load / the worker crashed / a reply could not be deserialized / `postMessage` threw (e.g. a detached bitmap). |
+
+Unknown message types reply `name: 'Error'` with no `code`.
 
 ## Recovery
 - Any request that exceeds its timeout rejects with `code: 'TIMEOUT'`; the client then calls `worker.terminate()` (frees the whole Wasm heap), spawns a new worker and re-initializes OpenCV.

@@ -354,3 +354,20 @@ evidence: tune run before/after: predicted statuses, scores, zone details, warni
 needs: Vera (remove test.fail; BAD_ZONE test) · Rio (optional BAD_ZONE toast) · Tess (BAD_ZONE in PROTOCOL.md, already in T2).
 ```
 **Final freeze (Mira):** `public/js/cv/five-s.js` is frozen at the commit below; this is the version run on the test set.
+
+**T2 Tess (wasm-expert)** → `public/js/worker/cv-worker.js`, `rpc-client.js`, `PROTOCOL.md` (Errors table)
+```
+HANDOFF
+status: DONE
+summary: thrown numbers (C++ exceptions) -> {code:'CV_EXCEPTION', message:'OpenCV error inside the vision engine (code <ptr>)',
+  details:{ptr, what}}; coded errors (ALIGN_FAILED, BAD_ZONE, NO_SESSION) pass through with plain-data details (EngineError
+  now keeps .details). Found + fixed: each C++ exception left the Wasm stack pointer 240 B lower; restored to idle SP.
+  Correction to brief: 4.13.0 does have cv.exceptionFromPtr (registered at runtime) - used only for details.what.
+evidence: Chromium harness (test-only worker copy) + memory/five-s/five-s-v2/spaghetti specs 14 passed (+ expected-fail now passing).
+needs: Rio (friendly CV_EXCEPTION/BAD_ZONE messages, never show details.what) · Vera (AC-WASM-03 e2e; remove test.fail).
+risks: ~330 B heap per C++ exception not freed (restart frees it).
+```
+Routing: BAD_ZONE details are {index, zoneId, key} (from O2). Wave 4 dispatched in parallel: V4 Vera (single test-set run +
+test fixes) · R2 Rio (friendly error messages in audit.js). Error-path changes do not affect any verdict.
+
+## Wave 4: the single test-set run

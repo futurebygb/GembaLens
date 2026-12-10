@@ -14,9 +14,43 @@ var ready = null;          // Promise<{cv}>
 var track = null;          // the one active tracking session (GLTrack session)
 var scratch = null;        // reusable OffscreenCanvas for bitmap → ImageData
 
+var idleSP = null;          // Wasm stack pointer while no C++ frame is live (captured once OpenCV is ready)
+
 function ensureReady() {
-  if (!ready) ready = self.waitForOpenCV(30000).then(function (r) { CV = r.cv; return r; });
+  if (!ready) ready = self.waitForOpenCV(30000).then(function (r) {
+    CV = r.cv;
+    try { if (typeof CV.stackSave === 'function') idleSP = CV.stackSave(); } catch (e) { idleSP = null; }
+    return r;
+  });
   return ready;
+}
+
+/* Turn anything a handler threw into a structured-cloneable { name, code, message, details? }.
+ * Emscripten throws a C++ exception (e.g. a failed cv::Exception assertion) as a bare NUMBER: the pointer of the
+ * exception object in the Wasm heap. That number means nothing to a user, so it becomes code 'CV_EXCEPTION'.
+ * - The OpenCV text comes from cv.exceptionFromPtr (an Embind function registered by the wasm, so it is absent
+ *   from opencv.js source but present at runtime in 4.13.0). It goes in details.what (dev diagnostics), capped.
+ * - The throw unwinds through Wasm frames without their epilogues, so the Wasm stack pointer drifts down
+ *   (measured: 240 B per cvtColor assertion). We reset it to the idle value captured at init; this runs in a
+ *   later task, when no C++ frame is live.
+ * Errors that already carry a code (ALIGN_FAILED, BAD_ZONE, NO_SESSION, ...) pass through unchanged, with their
+ * plain-data `details` (dropped to null if not structured-cloneable). */
+function toWireError(err) {
+  if (typeof err === 'number' || typeof err === 'bigint') {
+    try { if (idleSP !== null) CV.stackRestore(idleSP); } catch (e) { /* ignore */ }
+    var what = null;
+    try {
+      if (CV && typeof CV.exceptionFromPtr === 'function') {
+        var x = CV.exceptionFromPtr(Number(err));
+        if (x && typeof x.msg === 'string') what = x.msg.replace(/\s+/g, ' ').trim().slice(0, 300);
+      }
+    } catch (e) { what = null; }
+    return { name: 'CvException', code: 'CV_EXCEPTION',
+      message: 'OpenCV error inside the vision engine (code ' + String(err) + ')', details: { ptr: Number(err), what: what } };
+  }
+  var out = { name: (err && err.name) || 'Error', code: (err && err.code) || undefined, message: String((err && err.message) || err) };
+  if (err && err.details != null) { try { out.details = structuredClone(err.details); } catch (e) { out.details = null; } }
+  return out;
 }
 
 function bitmapToImageData(bmp, w, h) {
@@ -89,7 +123,7 @@ self.onmessage = function (e) {
     if (res && res.transfer) postMessage({ id: id, ok: true, result: res.result }, res.transfer);
     else postMessage({ id: id, ok: true, result: res });
   }, function (err) {
-    postMessage({ id: id, ok: false, error: { name: (err && err.name) || 'Error', code: err && err.code, message: String((err && err.message) || err) } });
+    postMessage({ id: id, ok: false, error: toWireError(err) });
   });
 };
 ensureReady().then(function () { postMessage({ type: 'ready' }); }, function (err) { postMessage({ type: 'fatal', message: String(err && err.message || err) }); });

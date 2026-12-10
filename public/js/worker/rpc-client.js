@@ -5,7 +5,7 @@
 export const TIMEOUTS = { init: 45000, '5s:compare': 40000, 'track:start': 10000, 'track:frame': 4000, 'track:end': 10000, 'track:cancel': 4000, diag: 5000 };
 
 export class EngineError extends Error {
-  constructor(message, { code, name } = {}) { super(message); this.name = name || 'EngineError'; this.code = code; }
+  constructor(message, { code, name, details } = {}) { super(message); this.name = name || 'EngineError'; this.code = code; this.details = details ?? null; }
 }
 
 export class CvEngine {
