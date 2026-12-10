@@ -707,3 +707,7 @@ SHOULD: (3) focus/scroll to the audit result; (4) toast read twice -> aria-hidde
 Wren MUST 1-2 and SHOULD 3, 4, 6, 7, 8 (44 px; Undo deferred), 9, 10. Declined: Wren 5 (the user specified the exact hint
 "Tap the same 4 corners on both photos to continue (0 of 4)"; keep it), Wren 11 (the request is about phones; tablet
 breakpoint logged as open). Wren updates the spec to match (W4, docs only, parallel).
+
+**W4 Wren (ux-designer-apple-hig)** → `docs/design/ux/mobile-actions.md` updated to the merged decisions (accepted MUST 1-2,
+SHOULD 3, 4, 6-10; Dana's recoverable memory mode + session-only work area "This tab only (not saved)"; declined 5 and 11,
+tablet layout listed under Open questions). Docs only.
