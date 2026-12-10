@@ -182,3 +182,8 @@ progress::-moz-progress-bar { background: var(--tint-fill); }
 /* wide tables scroll inside their own box on phones */
 .table-scroll { overflow-x: auto; max-width: 100%; }
 .table-scroll:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+/* how-it-works: data-file links with 44px targets */
+.link-list { list-style: none; padding: 0; margin: 0 0 var(--space-3); }
+.link-list li { margin: 0; }
+.link-list a { display: inline-flex; align-items: center; min-height: 44px; }

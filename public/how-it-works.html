@@ -65,20 +65,23 @@
       <h2 id="h-tests">Test results: how often 5S Snap is right</h2>
       <p>We tested two versions of 5S Snap: <strong>version 1</strong> (the first release) and <strong>version 2</strong> (improved light handling and a color check). Both were scored on the same photos with the same right answers.</p>
 
+      <p class="lede"><strong>Version 2 got 119 of 135 zones right (88.1%). Version 1 got 81 (60.0%).</strong> That is on 27 made-up photos, in one run. Real workplaces will be harder.</p>
+
       <h3 id="h-tested">What was tested</h3>
-      <p><span data-eval="images">27</span> audit photos of the sample shadow board, so <span data-eval="zones">135</span> zones to judge: 110 OK, 16 Missing and 9 Out of place. Every photo is <strong>synthetic: we generated it ourselves</strong> with a script (<code>tools/make-5s-eval.py</code>). It redraws the board with tools at home, missing or moved, then changes the camera angle and distance, the light, and the blur. It also adds harder cases: a look-alike tool in a slot, a rag or clipboard over a tool, extreme angles and a very distant shot. The right answer for every zone is in <a href="/samples/eval/ground-truth.json">ground-truth.json</a>. No real workplace photos are in this set.</p>
+      <p><span data-eval="images">27</span> audit photos of the sample shadow board, so <span data-eval="zones">135</span> zones to judge: 110 OK, 16 Missing and 9 Out of place. Every photo is <strong>synthetic: we generated it ourselves</strong> with a script (<code>tools/make-5s-eval.py</code>). It redraws the board with tools at home, missing or moved, then changes the camera angle and distance, the light, and the blur. It also adds harder cases: a look-alike tool in a slot, a rag or clipboard over a tool, extreme angles and a very distant shot. The right answer for every zone is in the data files below. No real workplace photos are in this set.</p>
 
       <h3 id="h-method">How we tuned and tested</h3>
       <!-- method-paragraph -->
       <p>We adjusted the app's settings using one set of photos. We measured how well it works using a different set. Think of studying with practice questions, then taking an exam you have never seen. If you saw the exam questions while studying, a good mark would prove little. So the test photos stayed out of sight while we tuned. When the settings were final, we froze them. Then we ran the test photos once. If we had run them again and again, adjusting after each run, the test would turn into more practice. The numbers shown here come from that single run. All photos are made-up scenes, and there are only 27 of them. Real workplaces will be harder. Check results at the gemba.</p>
       <!-- /method-paragraph -->
-      <p>Version 2's settings were tuned on a separate set of 30 synthetic photos (<a href="/samples/tune/README.md">public/samples/tune/</a>) made with a different random seed. The test photos stayed unseen until the single run. The engine was frozen at commit <code>7757076</code>.</p>
+      <p>Version 2's settings were tuned on a separate set of 30 made-up photos. The test photos stayed unseen until the single run.</p>
 
       <h3 id="h-changed">What changed in version 2</h3>
       <ul>
         <li>A tool found in its own spot, with the expected shape <em>and</em> a matching color, now counts as <em>OK</em>, even if the light changed.</li>
-        <li>A tool of a different color in a slot is now flagged <em>Out of place</em>: "Something is here, but its color doesn't match the standard."</li>
-        <li>The thresholds were tuned on the tuning set only.</li>
+        <li>A tool of a different color in a slot is now flagged <em>Out of place</em>: "Something is here, but its color doesn't match the standard. Check it by eye."</li>
+        <li><strong>Trade-off:</strong> glare or a hard shadow can wash out a tool's color. Then a tool that is at home may be called <em>Out of place</em> (5 false alarms in this run).</li>
+        <li>The thresholds were tuned on the tuning set only, never on the 27 test photos.</li>
       </ul>
 
       <h3 id="h-compare">Version 1 and version 2 side by side</h3>
@@ -88,36 +91,37 @@
           <thead><tr><th scope="col">Measure</th><th scope="col">Version 1</th><th scope="col">Version 2</th></tr></thead>
           <tbody>
             <tr><th scope="row">Zone accuracy</th><td><strong data-eval="v1-accuracy">60.0%</strong> (<span data-eval="v1-zonesRight">81</span> of 135)</td><td><strong data-eval="v2-accuracy">88.1%</strong> (<span data-eval="v2-zonesRight">119</span> of 135)</td></tr>
-            <tr><th scope="row">Zone accuracy, without the photo that failed alignment</th><td><span data-eval="v1-accuracyExcl">62.3%</span> (81 of 130)</td><td><span data-eval="v2-accuracyExcl">91.5%</span> (119 of 130)</td></tr>
-            <tr><th scope="row">5S Snap score error (mean absolute, aligned photos)</th><td><strong data-eval="v1-mae">30.8</strong> points</td><td><strong data-eval="v2-mae">4.6</strong> points</td></tr>
+            <tr><th scope="row">Zone accuracy, aligned photos only</th><td><span data-eval="v1-accuracyExcl">62.3%</span> (81 of 130)</td><td><span data-eval="v2-accuracyExcl">91.5%</span> (119 of 130)</td></tr>
+            <tr><th scope="row">5S Snap score error (average miss, aligned photos only)</th><td><strong data-eval="v1-mae">30.8</strong> points</td><td><strong data-eval="v2-mae">4.6</strong> points</td></tr>
             <tr><th scope="row">Photos with every zone right</th><td><span data-eval="v1-allRight">7</span> of 27</td><td><span data-eval="v2-allRight">16</span> of 27</td></tr>
             <tr><th scope="row">Alignment failures</th><td><span data-eval="v1-alignFailures">1</span> of 27</td><td><span data-eval="v2-alignFailures">1</span> of 27</td></tr>
             <tr><th scope="row">Time per photo (mean)</th><td><span data-eval="v1-ms">496</span> ms</td><td><span data-eval="v2-ms">591</span> ms</td></tr>
           </tbody>
         </table>
       </div>
+      <p>A photo that does not line up counts all 5 of its zones as wrong in the zone accuracy rows. The 5S Snap score error row uses the 26 aligned photos only.</p>
       <p>Version 2 is slower by about 0.1 second per photo (maximum 740 ms in version 1, 793 ms in version 2).</p>
 
       <h3 id="h-confusion">What the app said, zone by zone</h3>
       <div class="table-scroll" role="region" aria-label="Version 1 answers" tabindex="0">
         <table class="table" id="confusion-v1">
-          <caption class="footnote">Version 1. Rows: the right answer. Columns: what the app said. Correct answers are in bold.</caption>
+          <caption class="footnote">Version 1. Rows: the right answer. Columns: what the app said. Correct answers are in bold and marked 'correct' for screen readers. Swipe sideways to see all columns.</caption>
           <thead><tr><th scope="col">Right answer</th><th scope="col">App: OK</th><th scope="col">App: Missing</th><th scope="col">App: Out of place</th><th scope="col">Not scored</th></tr></thead>
           <tbody>
-            <tr><th scope="row">OK (110 zones)</th><td><strong>69</strong></td><td>36</td><td>1</td><td>4</td></tr>
-            <tr><th scope="row">Missing (16)</th><td>5</td><td><strong>10</strong></td><td>0</td><td>1</td></tr>
-            <tr><th scope="row">Out of place (9)</th><td>2</td><td>5</td><td><strong>2</strong></td><td>0</td></tr>
+            <tr><th scope="row">OK (110 zones)</th><td><strong>69<span class="visually-hidden"> (correct)</span></strong></td><td>36</td><td>1</td><td>4</td></tr>
+            <tr><th scope="row">Missing (16)</th><td>5</td><td><strong>10<span class="visually-hidden"> (correct)</span></strong></td><td>0</td><td>1</td></tr>
+            <tr><th scope="row">Out of place (9)</th><td>2</td><td>5</td><td><strong>2<span class="visually-hidden"> (correct)</span></strong></td><td>0</td></tr>
           </tbody>
         </table>
       </div>
       <div class="table-scroll" role="region" aria-label="Version 2 answers" tabindex="0">
         <table class="table" id="confusion-v2">
-          <caption class="footnote">Version 2. Rows: the right answer. Columns: what the app said. Correct answers are in bold.</caption>
+          <caption class="footnote">Version 2. Rows: the right answer. Columns: what the app said. Correct answers are in bold and marked 'correct' for screen readers. Swipe sideways to see all columns.</caption>
           <thead><tr><th scope="col">Right answer</th><th scope="col">App: OK</th><th scope="col">App: Missing</th><th scope="col">App: Out of place</th><th scope="col">Not scored</th></tr></thead>
           <tbody>
-            <tr><th scope="row">OK (110 zones)</th><td><strong>100</strong></td><td>1</td><td>5</td><td>4</td></tr>
-            <tr><th scope="row">Missing (16)</th><td>0</td><td><strong>14</strong></td><td>1</td><td>1</td></tr>
-            <tr><th scope="row">Out of place (9)</th><td>0</td><td>4</td><td><strong>5</strong></td><td>0</td></tr>
+            <tr><th scope="row">OK (110 zones)</th><td><strong>100<span class="visually-hidden"> (correct)</span></strong></td><td>1</td><td>5</td><td>4</td></tr>
+            <tr><th scope="row">Missing (16)</th><td>0</td><td><strong>14<span class="visually-hidden"> (correct)</span></strong></td><td>1</td><td>1</td></tr>
+            <tr><th scope="row">Out of place (9)</th><td>0</td><td>4</td><td><strong>5<span class="visually-hidden"> (correct)</span></strong></td><td>0</td></tr>
           </tbody>
         </table>
       </div>
@@ -126,15 +130,20 @@
       <h3 id="h-conditions">Results by condition</h3>
       <div class="table-scroll" role="region" aria-label="Results by condition" tabindex="0">
         <table class="table" id="eval-conditions">
-          <caption class="footnote">Zones right, version 1 and version 2. One photo can have several conditions (for example dim and extreme angle), so the rows overlap.</caption>
+          <caption class="footnote">Zones right, version 1 and version 2. One photo can have several conditions (for example dim and extreme angle), so the rows overlap. Swipe sideways to see all columns.</caption>
           <thead><tr><th scope="col">Condition</th><th scope="col">Version 1</th><th scope="col">Version 2</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Even light (even-light photos and the blurry photo)</th><td>15 of 15 (100.0%)</td><td>15 of 15 (100.0%)</td></tr>
+            <tr><th scope="row">Even light, and the blurry photo</th><td>15 of 15 (100.0%)</td><td>15 of 15 (100.0%)</td></tr>
             <tr><th scope="row">Dim light</th><td>1 of 20 (5.0%)</td><td>19 of 20 (95.0%)</td></tr>
             <tr><th scope="row">Lamp glare</th><td>3 of 10 (30.0%)</td><td>7 of 10 (70.0%)</td></tr>
             <tr><th scope="row">Hard shadows</th><td>7 of 15 (46.7%)</td><td>13 of 15 (86.7%)</td></tr>
             <tr><th scope="row">Look-alike tool</th><td>9 of 10 (90.0%)</td><td>9 of 10 (90.0%)</td></tr>
             <tr><th scope="row">Part of a tool covered</th><td>7 of 10 (70.0%)</td><td>9 of 10 (90.0%)</td></tr>
+            <tr><th scope="row">Camera angle</th><td>15 of 25 (60.0%)</td><td>23 of 25 (92.0%)</td></tr>
+            <tr><th scope="row">Camera far away or near (distance)</th><td>13 of 20 (65.0%)</td><td>14 of 20 (70.0%)</td></tr>
+            <tr><th scope="row">Warm light</th><td>11 of 15 (73.3%)</td><td>14 of 15 (93.3%)</td></tr>
+            <tr><th scope="row">Cool light</th><td>6 of 10 (60.0%)</td><td>9 of 10 (90.0%)</td></tr>
+            <tr><th scope="row">Bright light</th><td>3 of 5 (60.0%)</td><td>5 of 5 (100.0%)</td></tr>
             <tr><th scope="row">Extreme angle</th><td>5 of 10 (50.0%)</td><td>9 of 10 (90.0%)</td></tr>
           </tbody>
         </table>
@@ -143,27 +152,36 @@
       <h3 id="h-failures">Two failures from the version 2 run</h3>
       <div class="two-up">
         <figure id="failure-eval-14">
-          <img class="result-img" src="/samples/eval/result-v2-14.jpg" width="800" height="538" loading="lazy" alt="Shadow board photographed with a large glare patch. The app marked the screwdriver and the pliers Out of place, although both are at home.">
-          <figcaption><strong>Photo eval-14, "large glare patch": a new kind of mistake.</strong> The Screwdriver and Pliers were at home (right answer: OK), but version 2 said <em>Out of place</em>. Glare washed out their color, so the new color check thought a different tool was there. Version 2 introduced this mistake while fixing the dim-light one. The 5S Snap score came out 40 instead of 80.</figcaption>
+          <img class="result-img" src="/samples/eval/result-v2-14.jpg" width="800" height="538" loading="lazy" alt="Result image: shadow board with a large glare patch. Screwdriver, tape measure and pliers zones are outlined Out of place.">
+          <figcaption><strong>Photo eval-14, "large glare patch": a new kind of mistake (at-home tool called Out of place).</strong> Saying <em>Out of place</em> for a tool that is at home is a new kind of mistake in version 2. It is most likely the color check being fooled by glare; the run did not record the reason. Version 1 also got this photo wrong, in another way (it said <em>Missing</em> for four zones, three of them at home; 5S Snap score 20). Version 2: 5S Snap score 40 (2 of 5 zones OK) instead of 80 (4 of 5).</figcaption>
         </figure>
         <figure id="failure-eval-26">
-          <img class="result-img" src="/samples/eval/result-v2-26.jpg" width="800" height="538" loading="lazy" alt="Dim shadow board photographed at a steep angle from above. The pliers were moved, and the app marked their slot Missing.">
-          <figcaption><strong>Photo eval-26, "extreme angle from above + dim": a moved tool not found.</strong> The Pliers had been moved (right answer: Out of place), but version 2 said <em>Missing</em>. Seen at a steep angle, the moved pliers looked too different to be found elsewhere in the photo (best match 0.295). So the app could only say the slot was not OK. The score (80) was still right.</figcaption>
+          <img class="result-img" src="/samples/eval/result-v2-26.jpg" width="800" height="538" loading="lazy" alt="Result image: dim shadow board seen at a steep angle from above. The pliers zone is outlined Missing.">
+          <figcaption><strong>Photo eval-26, "extreme angle from above + dim": a moved tool not found.</strong> The Pliers had been moved (right answer: Out of place), but version 2 said <em>Missing</em>. Seen at a steep angle, the moved pliers looked too different to be found elsewhere in the photo, so the app could only say the slot was not OK. The 5S Snap score (80, 4 of 5 zones OK) was still right, because Missing and Out of place both count as not OK.</figcaption>
         </figure>
       </div>
       <p class="footnote">From version 1: very dim light made the app call every tool Missing (0 of 5 right in photo eval-11), and a blue screwdriver in the red one's slot was called OK (eval-22). Both are in <a href="/samples/eval/results.json">results.json</a>.</p>
 
       <h3 id="h-conflict">A conflict in the test answers</h3>
-      <p>Some of the test answers (the "ground truth" the app is scored against) call a look-alike sitting in a slot "Missing", because the right tool is gone. The app now says "Out of place" for a different-colored look-alike, since the slot is not empty. We kept the test answers unchanged, so in those cases the app is counted wrong even though both labels mean "this slot is not OK"; they differ only in the word, not in the score. This affected <span data-eval="conflictZones">1</span> zone: the blue screwdriver in eval-22, counted wrong.</p>
+      <p>In one photo (eval-22) the right answer says Missing, because the right tool is gone and a look-alike is in its slot. Version 2 says Out of place, because the slot is not empty. Both mean "this slot is not OK", but we kept the right answer unchanged, so it counts as wrong. Version 1 called the same zone OK, which hid the problem. Zones affected: <span data-eval="conflictZones">1</span> (the blue screwdriver in eval-22).</p>
 
       <h3 id="h-honest-tests">What these numbers do not tell you</h3>
       <ul>
-        <li><strong>Same photos, both numbers.</strong> Version 1 and version 2 are shown on the same 27 photos with the same right answers, with counts, and failures are shown, not only wins.</li>
-        <li><strong>Made-up photos, small set, one run.</strong> This is evidence the rules work in these scenes. It is not a promise for your workplace. If this set is run again after more changes, the numbers must be labeled a new run, because the photos will no longer be unseen.</li>
-        <li><strong>Color check, 6 zones.</strong> 6 zones got "Out of place" from the color check: 1 conflict (above) and 5 false alarms under glare or shadow. We worked this out from the engine rule, because the run did not record the reason for each answer.</li>
-        <li><strong>Weak spots left:</strong> glare (7 of 10 zones right), moved tools (only 5 of 9 found, the other 4 shown as Missing), and one far-away photo that still does not line up (align it by hand in the app).</li>
+        <li><strong>Same photos, same answers.</strong> Version 1 and version 2 are scored on the same 27 photos with the same right answers. We show counts, and we show failures, not only wins.</li>
+        <li><strong>Made-up photos, small set, one run.</strong> This is evidence the rules work in these scenes. It is not a promise for your workplace. All photos show one shadow board. A look-alike of the same color and shape can still pass as OK; this set has no such case (its look-alikes are a blue screwdriver in the red one's slot and a darker gray adjustable wrench), so the 9 of 10 look-alike result says nothing about it.</li>
+        <li><strong>Color check, 6 zones.</strong> 6 zones got "Out of place" from the color check: 1 conflict (above) and 5 false alarms under glare or shadow. We worked this out from the app's rules, because the run did not record the reason for each answer.</li>
+        <li><strong>Weak spots left:</strong> glare (7 of 10 zones right, with false Out of place alarms), hard shadows (13 of 15), moved tools (only 5 of 9 found, the other 4 shown as Missing), far-away shots (14 of 20 zones right, and one photo that still does not line up; align it by hand in the app).</li>
       </ul>
-      <p class="footnote">Data files: <a href="/samples/eval/ground-truth.json">ground-truth.json</a> (right answers) · <a href="/samples/eval/results.json">results.json</a> (version 1) · <a href="/samples/eval/results-v2.json">results-v2.json</a> (version 2) · <a href="/samples/eval/v1-vs-v2.json">v1-vs-v2.json</a> (side by side) · <a href="/samples/tune/TUNING.md">tune/TUNING.md</a> (how version 2 was tuned). Re-run with <code>python3 -I tools/make-5s-eval.py</code> then <code>node tools/run-5s-eval.mjs</code>.</p>
+      <h3 id="h-data">Data files</h3>
+      <ul class="link-list">
+        <li><a href="/samples/eval/ground-truth.json">Right answers</a> (data file)</li>
+        <li><a href="/samples/eval/results.json">Version 1 results</a> (data file)</li>
+        <li><a href="/samples/eval/results-v2.json">Version 2 results</a> (data file)</li>
+        <li><a href="/samples/eval/v1-vs-v2.json">Side by side</a> (data file)</li>
+        <li><a href="/samples/tune/README.md">Tuning photos (notes)</a></li>
+        <li><a href="/samples/tune/TUNING.md">Tuning log</a></li>
+      </ul>
+      <p class="footnote">The test photos were made by <code>tools/make-5s-eval.py</code> and scored by <code>tools/run-5s-eval.mjs</code>. The tuning photos used a different random seed. The app's rules were frozen at commit <code>7757076</code> before the single test run. Re-run with <code>python3 -I tools/make-5s-eval.py</code> then <code>node tools/run-5s-eval.mjs</code>. Re-running overwrites these files and makes a new run: the photos are then no longer unseen, so label the new numbers as such (and save these results first).</p>
     </section>
   </main>
   <footer class="footer"><p>Gemba Lens runs 100% in your browser. <a href="/#/">Open the app</a></p></footer>

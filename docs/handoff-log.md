@@ -472,3 +472,18 @@ needs: Rio (corrections 1-15) · Otto (confirm eval-21 wrench colour) · Vera (r
 - Conflict note: Wren's plain wording + Kai's "Version 1 called the same zone OK, which hid the problem."
 - eval-21 wrench colour answered from the generator code (darker gray adjustable wrench vs the standard's lighter wrench), so no Otto dispatch.
 - Reason line keeps a straight apostrophe (matches tests and docs); "Check it by eye." added.
+
+**R4 Rio (frontend-web-engineer)** → `public/how-it-works.html`, `README.md`, `public/js/ui/audit.js`, `public/js/ui/spaghetti.js`, `public/css/app.css`
+```
+HANDOFF
+status: DONE
+summary: applied W1 + K3 merged list: "(correct)" for screen readers on confusion diagonals; honest CV_EXCEPTION copy;
+  BAD_ZONE -> "Open standard" link; reason line + "Check it by eye."; headline first; plain words; data-file list with
+  44 px targets; alt text matched to the drawn overlays; trade-off bullet; 5 more condition rows; align-failure counting
+  note; plain conflict note; README caveat + color-check line. All stable ids/data-eval kept; method paragraph verbatim.
+corrections to the brief (checked by Rio against the data, re-verified by Mira in results.json): eval-14 v2 overlay marks
+  three zones Out of place (Tape measure correctly); v1 said Missing for FOUR zones on eval-14 (three tools at home), score 20.
+needs: Vera - AC-EVAL-03 regex for the new cell markup; five-s-errors spec to the new copy and the "Open standard" link.
+risks: AC-MOB-01 failed once under parallel load, passed on re-run and on pre-change code (watch in V5 final runs).
+```
+Routing: Vera (V5, still running) given the exact test changes.

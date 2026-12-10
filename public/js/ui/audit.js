@@ -28,7 +28,7 @@ function zoneTable(zones, results) {
         h('td', { text: r ? `${Math.round(r.changeRatio * 100)}%` : '—' }));
     })));
 }
-const COLOR_MISMATCH_NOTE = "Something is here, but its color doesn't match the standard.";
+const COLOR_MISMATCH_NOTE = "Something is here, but its color doesn't match the standard. Check it by eye.";
 function methodNote(r) {
   return r.alignMethod === 'manual' ? 'Aligned by hand (4 landmarks).' : `Aligned automatically: ${r.inliers} of ${r.matches} matching points agreed.`;
 }
@@ -65,7 +65,7 @@ export async function renderAudit(root, { id }) {
   // Friendly copy for engine errors. `details.what` (CV_EXCEPTION) is dev-only and never shown.
   function friendlyCompareError(e) {
     if (e.code === 'TIMEOUT' || e.code === 'RESTARTED') return 'This took too long, so the vision engine was restarted.';
-    if (e.code === 'CV_EXCEPTION') return 'The vision engine hit an internal error. Try again, or line the photos up by hand.';
+    if (e.code === 'CV_EXCEPTION') return "Couldn't check this photo. Try again. If it keeps happening, take the audit photo again.";
     if (e.code === 'BAD_ZONE') {
       const d = e.details || {};
       const z = (d.zoneId && std.zones.find((q) => q.id === d.zoneId)) || (Number.isInteger(d.index) ? std.zones[d.index] : null);
@@ -92,7 +92,9 @@ export async function renderAudit(root, { id }) {
       if (e.code === 'ALIGN_FAILED') manualAlign(e.message);
       else work.append(h('div', { class: 'card error-state', role: 'alert' },
         h('p', { text: friendlyCompareError(e) }),
-        h('button', { class: 'btn btn-primary', text: 'Try again', onclick: () => run(manual) })));
+        e.code === 'BAD_ZONE'
+          ? h('a', { class: 'btn btn-primary', href: `#/area/${id}/standard`, text: 'Open standard' })
+          : h('button', { class: 'btn btn-primary', text: 'Try again', onclick: () => run(manual) })));
     }
   }
 
