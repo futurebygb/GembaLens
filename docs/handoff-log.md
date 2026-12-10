@@ -228,3 +228,17 @@ risks: tune set may be harder than test set (unknown by design); results.json/ov
 Routing: contract + failure patterns + Kai's needs pasted into O1 (Otto).
 
 ## Wave 2
+(O1 dispatched to Otto, opencvjs-expert, with Vera's tune contract and Kai's rules; see wave 2 result below.)
+
+**V2 Vera (qa-test-engineer)** → `tests/e2e/five-s.spec.mjs`
+```
+HANDOFF
+status: DONE
+summary: AC-UX-02 flake root cause: public/css/app.css `.editor { display: grid }` overrides the [hidden] attribute, so the
+  empty zone editor (and #add-zone) is visible before the photo loads; the test pressed Add zone with photo === null ->
+  TypeError at standard.js:40 -> no zone row. Test now waits for the editor canvas to be sized to the photo (width 1280).
+evidence: before 4/30, 0/120, 1/40 failures (workers 2-4); after 180/180; five-s spec x10 40/40; npm test 3/3 green.
+needs: Rio - global `[hidden] { display: none !important; }` in app.css; check other hidden-attribute screens.
+risks: other tests waiting on visibility inside hidden containers may share the latent race until the CSS fix lands.
+```
+Routing: fixed, not quarantined. CSS fix dispatched to Rio (R0) now; it touches only app.css, disjoint from Otto's files.

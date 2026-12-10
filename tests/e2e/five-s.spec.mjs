@@ -52,7 +52,10 @@ test('AC-5S-03 manual 4-corner alignment works (fallback path)', async ({ page, 
 test('AC-UX-02 zones can be created and named with the keyboard only', async ({ page }) => {
   const id = await newArea(page);
   await page.goto(`/#/area/${id}/standard`); await page.click('#use-sample-standard');
-  await page.waitForSelector('#add-zone', { state: 'visible' });
+  // Do not wait for #add-zone to be visible: .editor { display: grid } overrides [hidden], so the empty editor
+  // is visible before the photo has decoded and Add zone then throws on photo === null (app bug, see HANDOFF).
+  // The canvas is resized to the photo only once load() has finished.
+  await expect(page.locator('.editor-canvas')).toHaveJSProperty('width', 1280);
   await page.focus('#add-zone'); await page.keyboard.press('Enter');
   await page.keyboard.type('Torque wrench');
   const name = page.locator('.zone-row input[name="name"]').first();
