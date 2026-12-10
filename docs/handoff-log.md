@@ -487,3 +487,21 @@ needs: Vera - AC-EVAL-03 regex for the new cell markup; five-s-errors spec to th
 risks: AC-MOB-01 failed once under parallel load, passed on re-run and on pre-change code (watch in V5 final runs).
 ```
 Routing: Vera (V5, still running) given the exact test changes.
+
+**V5 Vera (qa-test-engineer)** → `tests/unit/eval-results.test.mjs` (7 tests: every data-eval number recomputed from counts, both confusion tables incl. "(correct)" spans, genuine v2 failure figures, method paragraph verbatim), `tests/e2e/five-s-errors.spec.mjs` (new: stubbed CV_EXCEPTION/BAD_ZONE copy, "Open standard" link, details.what never in the DOM)
+```
+HANDOFF
+status: DONE
+evidence: three consecutive full runs on 99ed684: unit 33/33 and e2e 39/39 each time (chromium, mobile-pixel, mobile-iphone);
+  no flakes (AC-UX-02, AC-MOB-01 green every run). Mutation check: changed MAE and changed method sentence both fail the test.
+needs: Mira - final gate command is `npm run test:unit && npx playwright test --trace off` (npm swallows --trace).
+risks: the 12 condition rows are checked by Kai/Rio against v1-vs-v2.json but not pinned by a test yet.
+```
+
+## Gate and release (Mira)
+- QA results: green (above, plus Mira's own gate run below). Privacy/security: Juno GO (J1 + J2).
+- Test set: run once (V4) with the engine frozen at 7757076; ground truth unchanged; thresholds tuned only on public/samples/tune/.
+- Open items (not blocking): Tess's perf suggestions; Juno's hygiene items (spaghetti error codes, BAD_ZONE message text);
+  Kai's finding 7 (identical tools in two zones); maxAreaRatio for far-away photos; real-phone timing; a fresh test set
+  before any further engine change; pin condition rows in a test; Quill: knowledge gaps (worker CSP, error details contract,
+  held-out set rule).
