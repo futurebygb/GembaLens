@@ -506,3 +506,21 @@ risks: the 12 condition rows are checked by Kai/Rio against v1-vs-v2.json but no
   before any further engine change; pin condition rows in a test; Quill: knowledge gaps (worker CSP, error details contract,
   held-out set rule).
 - Mira's gate run on 353a063: `npm run test:unit` 33/33 pass; `npx playwright test --trace off` 39 passed (AC-MEM-02: heap flat, ~551 ms per compare). Signed off; pushed to main.
+
+---
+
+# Hand-off log: mobile fixes from a real iPhone test (2026-12-10)
+
+Owner: Mira (orchestrator, main session, Agent tool available). Experts: Wren (UX), Rio (frontend), Dana (IndexedDB),
+Tess (WebAssembly), Vera (QA). 5S Snap vision settings are NOT to change (test set no longer unseen).
+
+Problems: (A) "Save standard" fails in an iPhone Chrome incognito tab (WebKit) with "Saving failed: transaction aborted";
+(B) main action buried below five zone forms on phones; (C) Align by hand gives no hint why "Check zones" is disabled.
+
+## Plan
+| Wave | Tasks (owner) | Depends on |
+|---|---|---|
+| 1 | D2 root cause + storage fix in public/js/db/** (Dana) · W2 spec: sticky action bar, compact zone list, feedback copy, storage-unavailable flow, align hint (Wren) · V6 WebKit availability + test harness for storage failure (Vera) · T3 iOS WebKit review of worker/loader + check no worker call sits inside a transaction (Tess) | none |
+| 2 | R5 build A (UI side: prepare data first, downscale 1600 px JPEG 0.85, friendly message, run audit without saving) + B + C (Rio) | D2 contract, W2 spec |
+| 3 | Reviews: Dana reviews Rio's save path · Wren reviews screens · Tess reviews image prep | R5 |
+| 4 | V7 Playwright tests iPhone/Pixel (WebKit if available + Chromium), storage failure, align hint; full suite (Vera) | R5 |
