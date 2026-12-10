@@ -786,3 +786,14 @@ needs: Rio: renderArea getImage without orFallback (library.js:84) throws an unh
   Tess/Rio: investigate the intermittent WebKit page crash during video tracking.
 ```
 Routing (Mira): R7 Rio (library.js fix) and T5 Tess (crash investigation; read-only unless the cause is in the worker/loader) dispatched in parallel.
+
+**R7 Rio (frontend-web-engineer)** → public/js/ui/library.js
+```
+HANDOFF
+status: DONE
+summary: Wrapped three unguarded db reads (the area thumbnail, the library card's standard, audit and path reads, and the
+  library card thumbnail) in orFallback. A storage failure now skips the thumbnail and shows the banner instead of
+  throwing. Unit tests: 34/34. mobile-flow: 48/48.
+needs: none (suggests a Vera test that forces the failure at the thumbnail read)
+```
+Routing (Mira): Vera asked (V8) to remove the 700 ms wait in AC-MOB-12 and to add that test.

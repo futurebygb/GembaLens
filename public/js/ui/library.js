@@ -48,9 +48,9 @@ export async function renderLibrary(root) {
         h('p', { class: 'card-meta', text: 'Session only: lost when you close this tab.' }))));
       continue;
     }
-    const [std, audits, paths] = await Promise.all([db.getActiveStandard(wa.id), db.listAudits(wa.id), db.listPaths(wa.id)]);
+    const [std, audits, paths] = await orFallback(() => Promise.all([db.getActiveStandard(wa.id), db.listAudits(wa.id), db.listPaths(wa.id)]), [null, [], []]);
     const img = h('img', { class: 'thumb', alt: '', loading: 'lazy' });
-    if (std) { const t = await db.getImage(std.thumbId); if (t) cleanups.push(blobImg(img, t.blob)); }
+    if (std) { const t = await orFallback(() => db.getImage(std.thumbId), null); if (t) cleanups.push(blobImg(img, t.blob)); }
     grid.append(h('li', {}, h('a', { class: 'card area-card', href: `#/area/${wa.id}` },
       std ? img : h('div', { class: 'thumb thumb-empty', 'aria-hidden': 'true', text: 'No standard yet' }),
       h('h2', { class: 'card-title', text: wa.name }),
@@ -81,7 +81,7 @@ export async function renderArea(root, { id }) {
   const stdSec = h('section', { class: 'card section', 'aria-labelledby': 'std-h' }, h('h2', { id: 'std-h', text: '5S Snap standard' }));
   if (std) {
     const img = h('img', { class: 'std-preview', alt: `Standard photo for ${wa.name} with ${std.zones.length} zones` });
-    const im = await db.getImage(std.thumbId); if (im) cleanups.push(blobImg(img, im.blob));
+    const im = await orFallback(() => db.getImage(std.thumbId), null); if (im) cleanups.push(blobImg(img, im.blob));
     stdSec.append(img, h('p', { class: 'card-meta', text: `${std.zones.length} zones: ${std.zones.map((z) => z.name).join(', ')} · set ${fmtDate(std.createdAt)}` }),
       h('a', { class: 'btn', href: `#/area/${id}/standard`, text: 'Replace standard' }));
   } else if (memStd) {
