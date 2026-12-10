@@ -17,6 +17,9 @@ test('AC-DB-02 library survives reload and a second tab; Export, Reset app data 
   await expect(tab2.locator('.list-row')).toHaveCount(4); await tab2.close();
 
   await page.goto('/#/settings');
+  const reasons = async () => JSON.stringify((await readStore(page, 'audits')).map((a) => [a.id, a.zoneResults.map((z) => [z.zoneId, z.status, z.reason])]).sort());
+  const reasonsBefore = await reasons();
+  expect(reasonsBefore).toMatch(/changed-missing|found-elsewhere|color-mismatch/);   // AC-5S-V2-02: a not-OK zone carries its reason
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-library')]);
   const file = await dl.path(); const exp = JSON.parse(fs.readFileSync(file, 'utf8'));
   expect(exp.format).toBe('gembalens-export'); expect(exp.stores.paths[0].points.__f32.length % 3).toBe(0);
@@ -32,6 +35,7 @@ test('AC-DB-02 library survives reload and a second tab; Export, Reset app data 
   await page.goto('/#/'); await page.reload();
   await expect(page.locator('.area-card')).toContainText('Last walking distance');
   const pathRec = (await readStore(page, 'paths'))[0]; expect(pathRec.points).toMatch(/Float32Array/);
+  expect(await reasons()).toBe(reasonsBefore);       // zone reasons survive export -> reset -> import (IDs kept when there is no conflict)
 });
 
 test('AC-DB-03 versionchange: an open tab closes its connection and asks to reload when a newer version opens', async ({ page, context }) => {

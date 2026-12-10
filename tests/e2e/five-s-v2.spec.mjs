@@ -50,10 +50,8 @@ test('AC-5S-V2-06 shape: several not-OK kinds in one photo give distinct statuse
   expect(Object.values(statuses(r)).filter((s) => s !== 'ok').length).toBeGreaterThanOrEqual(2);
 });
 
-// The reason line in the UI is not built yet (public/js/ui/audit.js shows only the status badge). test.fail() keeps this
-// honest: it passes while the feature is missing and turns red the day it ships, so the marker must then be removed.
+// AC-5S-V2-02 UI: the reason line now ships in public/js/ui/audit.js (the old test.fail() marker is removed).
 test('AC-5S-V2-02 UI: the Out of place row of a color-mismatch zone shows the reason line', async ({ page }) => {
-  test.fail(true, 'reason line not implemented in public/js/ui/audit.js yet (needs: frontend-web-engineer)');
   const id = await newArea(page); await sampleStandard(page, id);
   await page.goto(`/#/area/${id}/audit`);
   await page.setInputFiles('#aud-file', 'public/samples/tune/tune-02.jpg');

@@ -1,0 +1,240 @@
+{
+ "engineCommit": "7757076",
+ "runAt": "2026-12-10T03:33:32.238Z",
+ "set": "eval",
+ "images": 27,
+ "zones": 135,
+ "v1": {
+  "zoneAccuracy": 0.6,
+  "zonesRight": 81,
+  "zones": 135,
+  "zoneAccuracyExclAlignFailures": 0.6231,
+  "zonesRightExcl": 81,
+  "zonesExcl": 130,
+  "scoreMAE": 30.77,
+  "alignFailures": 1,
+  "imagesAllZonesRight": 7,
+  "images": 27,
+  "confusion": {
+   "ok": {
+    "ok": 69,
+    "missing": 36,
+    "misplaced": 1,
+    "not scored": 4
+   },
+   "missing": {
+    "ok": 5,
+    "missing": 10,
+    "misplaced": 0,
+    "not scored": 1
+   },
+   "misplaced": {
+    "ok": 2,
+    "missing": 5,
+    "misplaced": 2,
+    "not scored": 0
+   }
+  },
+  "byTag": {
+   "baseline": {
+    "zonesRight": 10,
+    "zones": 10,
+    "accuracy": 1
+   },
+   "angle": {
+    "zonesRight": 15,
+    "zones": 25,
+    "accuracy": 0.6
+   },
+   "dim": {
+    "zonesRight": 1,
+    "zones": 20,
+    "accuracy": 0.05
+   },
+   "warm": {
+    "zonesRight": 11,
+    "zones": 15,
+    "accuracy": 0.733
+   },
+   "cool": {
+    "zonesRight": 6,
+    "zones": 10,
+    "accuracy": 0.6
+   },
+   "distance": {
+    "zonesRight": 13,
+    "zones": 20,
+    "accuracy": 0.65
+   },
+   "glare": {
+    "zonesRight": 3,
+    "zones": 10,
+    "accuracy": 0.3
+   },
+   "shadow": {
+    "zonesRight": 7,
+    "zones": 15,
+    "accuracy": 0.467
+   },
+   "bright": {
+    "zonesRight": 3,
+    "zones": 5,
+    "accuracy": 0.6
+   },
+   "blur": {
+    "zonesRight": 5,
+    "zones": 5,
+    "accuracy": 1
+   },
+   "hard": {
+    "zonesRight": 21,
+    "zones": 35,
+    "accuracy": 0.6
+   },
+   "look-alike": {
+    "zonesRight": 9,
+    "zones": 10,
+    "accuracy": 0.9
+   },
+   "occlusion": {
+    "zonesRight": 7,
+    "zones": 10,
+    "accuracy": 0.7
+   },
+   "extreme-angle": {
+    "zonesRight": 5,
+    "zones": 10,
+    "accuracy": 0.5
+   }
+  },
+  "msMean": 496,
+  "msMedian": 486,
+  "msMax": 740,
+  "msMin": 336,
+  "runAt": "2026-12-10T00:27:58.306Z"
+ },
+ "v2": {
+  "zoneAccuracy": 0.8815,
+  "zonesRight": 119,
+  "zones": 135,
+  "zoneAccuracyExclAlignFailures": 0.9154,
+  "zonesRightExcl": 119,
+  "zonesExcl": 130,
+  "scoreMAE": 4.62,
+  "alignFailures": 1,
+  "imagesAllZonesRight": 16,
+  "images": 27,
+  "confusion": {
+   "ok": {
+    "ok": 100,
+    "missing": 1,
+    "misplaced": 5,
+    "not scored": 4
+   },
+   "missing": {
+    "ok": 0,
+    "missing": 14,
+    "misplaced": 1,
+    "not scored": 1
+   },
+   "misplaced": {
+    "ok": 0,
+    "missing": 4,
+    "misplaced": 5,
+    "not scored": 0
+   }
+  },
+  "byTag": {
+   "baseline": {
+    "zonesRight": 10,
+    "zones": 10,
+    "accuracy": 1
+   },
+   "angle": {
+    "zonesRight": 23,
+    "zones": 25,
+    "accuracy": 0.92
+   },
+   "dim": {
+    "zonesRight": 19,
+    "zones": 20,
+    "accuracy": 0.95
+   },
+   "warm": {
+    "zonesRight": 14,
+    "zones": 15,
+    "accuracy": 0.933
+   },
+   "cool": {
+    "zonesRight": 9,
+    "zones": 10,
+    "accuracy": 0.9
+   },
+   "distance": {
+    "zonesRight": 14,
+    "zones": 20,
+    "accuracy": 0.7
+   },
+   "glare": {
+    "zonesRight": 7,
+    "zones": 10,
+    "accuracy": 0.7
+   },
+   "shadow": {
+    "zonesRight": 13,
+    "zones": 15,
+    "accuracy": 0.867
+   },
+   "bright": {
+    "zonesRight": 5,
+    "zones": 5,
+    "accuracy": 1
+   },
+   "blur": {
+    "zonesRight": 5,
+    "zones": 5,
+    "accuracy": 1
+   },
+   "hard": {
+    "zonesRight": 27,
+    "zones": 35,
+    "accuracy": 0.771
+   },
+   "look-alike": {
+    "zonesRight": 9,
+    "zones": 10,
+    "accuracy": 0.9
+   },
+   "occlusion": {
+    "zonesRight": 9,
+    "zones": 10,
+    "accuracy": 0.9
+   },
+   "extreme-angle": {
+    "zonesRight": 9,
+    "zones": 10,
+    "accuracy": 0.9
+   }
+  },
+  "msMean": 591,
+  "msMedian": 599,
+  "msMax": 793,
+  "msMin": 341,
+  "runAt": "2026-12-10T03:33:32.238Z"
+ },
+ "conflictZones": {
+  "count": 1,
+  "rule": "truth 'missing' but engine says 'misplaced' (color-mismatch; offset null, matchScore below tMatch)",
+  "zones": [
+   {
+    "file": "eval-22.jpg",
+    "zone": "Screwdriver",
+    "changeRatio": 0.047,
+    "matchScore": 0.498
+   }
+  ]
+ },
+ "colorMismatchZonesTotal": 6,
+ "colorMismatchNote": "inferred: every v2 'misplaced' with offset null can only come from the color-mismatch rule (five-s.js line 334); 5 are false alarms on truth-ok zones, 1 is the conflict zone. results-v2.json does not record reason/homeScore/colorDiff.",
+ "note": "v1 results.json and v2 results-v2.json are scored on the same ground-truth.json; accuracy counts an align failure as 5 wrong zones; Excl = over the 26 aligned images."
+}

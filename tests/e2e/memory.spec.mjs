@@ -56,6 +56,27 @@ test('AC-WASM-02 a stuck request times out, the worker is terminated and respawn
   expect(r).toEqual({ code: 'TIMEOUT', restarts: 1, score: 60 });
 });
 
+test('AC-WASM-03 a bad zone (NaN) is a coded BAD_ZONE error with details; the next call succeeds and nothing restarts', async ({ page }) => {
+  await page.goto('/index.html#/settings');
+  const r = await page.evaluate(async () => {
+    const { CvEngine } = await import('/js/worker/rpc-client.js');
+    const e = new CvEngine(); await e.start();
+    const b = async (u) => createImageBitmap(await (await fetch(u)).blob());
+    const zones = (await (await fetch('/samples/5s-sample-zones.json')).json()).zones;
+    const bad = zones.map((z, i) => (i === 2 ? { ...z, x: NaN } : z));
+    let err = null; const s = await b('/samples/5s-standard.jpg'), a = await b('/samples/5s-audit.jpg');
+    try { await e.call('5s:compare', { std: s, aud: a, zones: bad }, [s, a]); } catch (x) { err = { code: x.code, message: String(x.message), details: x.details }; }
+    const s2 = await b('/samples/5s-standard.jpg'), a2 = await b('/samples/5s-audit.jpg');
+    const ok = await e.call('5s:compare', { std: s2, aud: a2, zones }, [s2, a2]);
+    const out = { err, expectedZoneId: zones[2].id, restarts: e.restarts, score: ok.score };
+    e.terminate(); return out;
+  });
+  expect(r.err.code).toBe('BAD_ZONE');
+  expect(r.err.details).toMatchObject({ index: 2, zoneId: r.expectedZoneId, key: 'x' });
+  expect(r.restarts).toBe(0);                 // a coded error is not a crash: no worker restart
+  expect(r.score).toBe(60);                   // the engine is fine for the next call
+});
+
 // AC-MEM-02: 5S Snap compare leaks nothing. Same probes as AC-MEM-01 (cv.HEAP8.length + heap-top malloc address,
 // read through the worker's own 'diag'), measured after a warm-up round and after N more rounds over the three sample
 // photos (standard vs. audit, vs. after, and the standard against itself). Wasm memory never shrinks, so a leaked

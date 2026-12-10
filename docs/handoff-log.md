@@ -382,3 +382,25 @@ needs: Vera - stubbed-error test asserting the copy and that details.what is not
 risks: other screens still show e.message for DB/import errors (user-readable; left alone).
 ```
 Routing: Vera's error-copy test goes into wave 6 (she is busy with the single test-set run).
+
+**V4 Vera (qa-test-engineer)** → `public/samples/eval/results-v2.json`, `v1-vs-v2.json`, `result-v2-*.jpg`; tests: test.fail removed (five-s-v2), AC-WASM-03 (BAD_ZONE then next call OK, restarts 0), zone `reason` export/import round-trip (persistence)
+```
+HANDOFF
+status: DONE
+summary: frozen engine (git diff 7757076 -- public/js/cv/ empty) run ONCE on the 27-photo test set, no --options, no re-run.
+  ground-truth.json and v1 results untouched. v1 -> v2: zones 60.0% -> 88.1% (119/135); excl. align failure 62.3% -> 91.5%;
+  score MAE 30.77 -> 4.62; all-zones-right images 7 -> 16; align failures 1 -> 1 (eval-27, far away); ~0.50 -> 0.59 s/image.
+  Confusion v2 (truth rows ok/missing/misplaced/not scored): ok 100/1/5/4 · missing 0/14/1/1 · misplaced 0/4/5/0.
+  By condition v1 -> v2: even light 15/15 -> 15/15, dim 1/20 -> 19/20, glare 3/10 -> 7/10, shadow 7/15 -> 13/15,
+  look-alike 9/10 -> 9/10, occlusion 7/10 -> 9/10, extreme angle 5/10 -> 9/10.
+  Look-alike label conflict: 1 zone (eval-22 Screwdriver: truth missing, v2 Out of place, counted wrong).
+  6 zones misplaced with no offset (only the color rule produces that): 1 conflict + 5 false alarms under glare/shadow.
+needs: Mira - page update + pick two failures; then Vera repoints eval-results.test.mjs · optional runner fields (2nd pass).
+risks: v2 trades false "Missing" for false color "Out of place" under glare/shadow; only 5/9 moved tools found as moved.
+```
+**Decisions (Mira):**
+- **No second pass** over the test set to record `reason`/`homeScore`/`colorDiff`. The color-mismatch count is derived from the engine rule (a misplaced zone without an offset can only come from the color check), and the page says so.
+- **Failure cases for the page:** eval-14 (large glare patch: two tools at home called Out of place by the new color check — the new failure mode v2 introduced) and eval-26 (extreme angle from above + dim: a moved tool not found elsewhere, reported Missing). eval-22 is described in the ground-truth conflict note instead.
+- Note for the record: `npm test` was run twice by Vera in V4 (the test suite, not the test set). The test set itself was run once.
+
+## Wave 5: page + README
