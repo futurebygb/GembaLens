@@ -675,3 +675,18 @@ needs: Rio (re-probe + clear flag; library/area page in memory mode; banner in o
 ```
 Decision (Mira): memory mode must be reachable through normal navigation (the user asked that the audit can still be run
 without saving), so the library and area page get a session-only path. Combined fix list goes to Rio (R6) after W3/T4.
+
+**T4 Tess (wasm-expert), review of R5 image prep**
+```
+HANDOFF
+status: CHANGES REQUESTED (small; vision results unchanged)
+summary: fresh and reloaded standards decode the same stored JPEG at 1280 px; bitmaps transferred and closed; sample audit
+  from a standard reloaded in a fresh document = 60% (same zones) in Chromium, WebKit, iPhone-WebKit. ONE real change: stored
+  standard JPEG quality 0.88 -> 0.85, which the engine does see (mean 0.99/255 per value; inliers 920 -> 909; same verdicts).
+  Two code comments wrongly say the engine never sees it. Orientation fallback keeps EXIF but catches every error (should be
+  TypeError only). Old nits: bmp.close() in finally; close surviving bitmap if one createImageBitmap rejects.
+needs: Rio (comments, narrow catch, nits) · Vera (reload-in-fresh-document test, EXIF-6 fallback test) · Otto (optional).
+```
+**Decision (Mira):** keep the stored standard at **JPEG 0.88** (the size cap of 1600 px stays). The user asked for "~0.85",
+but also that the 5S Snap vision behaviour not change; 0.88 is what the published test-set numbers used (tools/run-5s-eval.mjs
+re-encodes the standard at 0.88), so the engine input stays exactly as measured. No Otto re-check needed.
