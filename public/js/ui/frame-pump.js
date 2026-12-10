@@ -32,7 +32,8 @@ export function seekTo(video, t) {
 
 /** Draw the current video frame at the working size into a transferable ImageBitmap. */
 export function grab(video, canvas) {
-  const ctx = canvas.getContext('2d'); ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  // Frames sent to the worker must be CPU-backed: GPU-backed bitmaps closed in a worker crash WebKit's cross-thread GPU cache.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   return canvas.transferToImageBitmap();
 }
 

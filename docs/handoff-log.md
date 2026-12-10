@@ -824,3 +824,17 @@ needs: Rio (willReadFrequently in grab()) · Vera (re-run x50; avoid a shared po
   another agent's server and 6 of 10 runs got ECONNREFUSED) · Tess (PROTOCOL.md rule).
 ```
 Routing (Mira): R8 Rio (frame-pump.js) and T6 Tess (PROTOCOL.md) in parallel; then Mira runs the x50 repeat and the final gate alone (no parallel servers).
+
+**T6 Tess** → public/js/worker/PROTOCOL.md: added the "Bitmap contract: CPU-backed only" section (rule, reason, evidence).
+
+**R8 Rio (frontend-web-engineer)** → public/js/ui/frame-pump.js (grab), public/js/ui/images.js (decodePhoto)
+```
+HANDOFF
+status: DONE
+summary: Both canvases that feed bitmaps to the worker now use { willReadFrequently: true }: grab() (upload and
+  webcam) and decodePhoto (whose canvas becomes the 5s:compare bitmaps). Decode options unchanged. Unit tests 34/34;
+  mobile.spec 12/12.
+needs: Vera / Mira: a x50 soak of AC-MOB-04 on iphone-webkit.
+```
+Mira check (engine frozen): the decodePhoto output was hashed with and without willReadFrequently for the three sample
+photos in Chromium and WebKit. Every hash is identical, so the 5S engine input is unchanged.

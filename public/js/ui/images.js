@@ -27,7 +27,8 @@ export async function decodePhoto(blob, maxSide = WORK_MAX) {
     const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     const width = Math.max(1, Math.round(bmp.width * s)), height = Math.max(1, Math.round(bmp.height * s));
     const canvas = new OffscreenCanvas(width, height);
-    canvas.getContext('2d').drawImage(bmp, 0, 0, width, height);
+    // CPU-backed canvas: audit.js turns it into a bitmap for the worker (WebKit cross-thread GPU cache crash). Same pixels, decode unchanged.
+    canvas.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, width, height);
     return { canvas, width, height };
   } finally { bmp.close(); }
 }
