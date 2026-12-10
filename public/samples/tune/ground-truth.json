@@ -1,0 +1,533 @@
+{
+  "standard": "../5s-standard.jpg",
+  "zones": "../5s-sample-zones.json",
+  "generator": "tools/make-5s-tune.py",
+  "note": "TUNING set. Synthetic audit photos drawn by tools/make-5s-tune.py (random sampling of conditions, seed base 1000) from the sample shadow board. Used only to tune engine thresholds; never used for reported test numbers. Statuses: ok = the standard tool is home; missing = the standard tool is not in its zone (a look-alike in the slot still counts as missing); misplaced = the standard tool is visible elsewhere in the photo.",
+  "images": [
+    {
+      "file": "tune-01.jpg",
+      "title": "sampled: normal, blur 0.7",
+      "tags": [
+        "baseline"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "tune-02.jpg",
+      "title": "sampled: warm, blur 0.8, look-alike Screwdriver",
+      "tags": [
+        "hard",
+        "look-alike",
+        "distance",
+        "warm"
+      ],
+      "lighting": "warm",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-03.jpg",
+      "title": "sampled: glare, blur 0.7",
+      "tags": [
+        "angle",
+        "glare"
+      ],
+      "lighting": "glare",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "tune-04.jpg",
+      "title": "sampled: dim, blur 2.4, occluder rag",
+      "tags": [
+        "hard",
+        "occlusion",
+        "dim",
+        "blur"
+      ],
+      "lighting": "dim",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-05.jpg",
+      "title": "sampled: dim, blur 0.7",
+      "tags": [
+        "distance",
+        "angle",
+        "dim"
+      ],
+      "lighting": "dim",
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "misplaced",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 20
+    },
+    {
+      "file": "tune-06.jpg",
+      "title": "sampled: dim, blur 0.9",
+      "tags": [
+        "hard",
+        "extreme-angle",
+        "dim"
+      ],
+      "lighting": "dim",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "tune-07.jpg",
+      "title": "sampled: normal, blur 1.3",
+      "tags": [
+        "baseline"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "tune-08.jpg",
+      "title": "sampled: normal, blur 0.9",
+      "tags": [
+        "angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "misplaced",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "tune-09.jpg",
+      "title": "sampled: shadow_blob, blur 1.3, look-alike Wrench",
+      "tags": [
+        "hard",
+        "look-alike",
+        "angle",
+        "shadow"
+      ],
+      "lighting": "shadow_blob",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-10.jpg",
+      "title": "sampled: glare, blur 0.8",
+      "tags": [
+        "glare"
+      ],
+      "lighting": "glare",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "misplaced",
+        "Screwdriver": "misplaced",
+        "Tape measure": "misplaced",
+        "Pliers": "missing"
+      },
+      "expectedScore": 20
+    },
+    {
+      "file": "tune-11.jpg",
+      "title": "sampled: cool, blur 0.8",
+      "tags": [
+        "hard",
+        "distance",
+        "cool"
+      ],
+      "lighting": "cool",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "tune-12.jpg",
+      "title": "sampled: glare, blur 0.8",
+      "tags": [
+        "angle",
+        "glare"
+      ],
+      "lighting": "glare",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "tune-13.jpg",
+      "title": "sampled: shadow_diag, blur 0.7",
+      "tags": [
+        "shadow"
+      ],
+      "lighting": "shadow_diag",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-14.jpg",
+      "title": "sampled: bright, blur 0.9, look-alike Wrench",
+      "tags": [
+        "hard",
+        "look-alike",
+        "angle",
+        "bright"
+      ],
+      "lighting": "bright",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-15.jpg",
+      "title": "sampled: dim, blur 2.4",
+      "tags": [
+        "angle",
+        "dim",
+        "blur"
+      ],
+      "lighting": "dim",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "tune-16.jpg",
+      "title": "sampled: normal, blur 0.9, occluder clip",
+      "tags": [
+        "hard",
+        "occlusion",
+        "angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "tune-17.jpg",
+      "title": "sampled: normal, blur 0.8",
+      "tags": [
+        "angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "tune-18.jpg",
+      "title": "sampled: cool, blur 1.0",
+      "tags": [
+        "hard",
+        "extreme-angle",
+        "cool"
+      ],
+      "lighting": "cool",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "misplaced",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "tune-19.jpg",
+      "title": "sampled: cool, blur 0.8",
+      "tags": [
+        "angle",
+        "cool"
+      ],
+      "lighting": "cool",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-20.jpg",
+      "title": "sampled: very_dim, blur 0.7",
+      "tags": [
+        "angle",
+        "dim"
+      ],
+      "lighting": "very_dim",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "tune-21.jpg",
+      "title": "sampled: normal, blur 0.8, look-alike Hammer",
+      "tags": [
+        "hard",
+        "look-alike",
+        "angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "misplaced",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "tune-22.jpg",
+      "title": "sampled: glare_big, blur 2.0",
+      "tags": [
+        "angle",
+        "glare",
+        "blur"
+      ],
+      "lighting": "glare_big",
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40
+    },
+    {
+      "file": "tune-23.jpg",
+      "title": "sampled: glare_big, blur 0.7",
+      "tags": [
+        "hard",
+        "distance",
+        "glare"
+      ],
+      "lighting": "glare_big",
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "misplaced",
+        "Screwdriver": "missing",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "expectedScore": 20
+    },
+    {
+      "file": "tune-24.jpg",
+      "title": "sampled: normal, blur 0.8",
+      "tags": [
+        "angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-25.jpg",
+      "title": "sampled: shadow_band, blur 0.9",
+      "tags": [
+        "angle",
+        "shadow"
+      ],
+      "lighting": "shadow_band",
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-26.jpg",
+      "title": "sampled: shadow_diag, blur 2.4, look-alike Wrench",
+      "tags": [
+        "hard",
+        "look-alike",
+        "distance",
+        "angle",
+        "shadow",
+        "blur"
+      ],
+      "lighting": "shadow_diag",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80
+    },
+    {
+      "file": "tune-27.jpg",
+      "title": "sampled: shadow_diag, blur 1.0",
+      "tags": [
+        "angle",
+        "shadow"
+      ],
+      "lighting": "shadow_diag",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-28.jpg",
+      "title": "sampled: normal, blur 0.9, occluder clip",
+      "tags": [
+        "hard",
+        "occlusion",
+        "angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60
+    },
+    {
+      "file": "tune-29.jpg",
+      "title": "sampled: warm, blur 0.9",
+      "tags": [
+        "angle",
+        "warm"
+      ],
+      "lighting": "warm",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100
+    },
+    {
+      "file": "tune-30.jpg",
+      "title": "sampled: normal, blur 0.7",
+      "tags": [
+        "hard",
+        "extreme-angle"
+      ],
+      "lighting": "normal",
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40
+    }
+  ]
+}

@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 // Run the real 5S Snap pipeline on every image of the evaluation set and record the results.
-// usage: node tools/run-5s-eval.mjs            (writes public/samples/eval/results.json)
+// usage: node tools/run-5s-eval.mjs                         (eval set: writes public/samples/eval/results.json)
+//        node tools/run-5s-eval.mjs --set tune              (tuning set: public/samples/tune/results.json)
+//        node tools/run-5s-eval.mjs --set tune --options '{"tOk":0.2,"tMatch":0.55}'
+// --options is passed as `opts` of the 5s:compare payload (merged over the engine DEFAULTS in five-s.js).
+// The tuning set is for tuning only; the eval set is the untouched test set.
 //
 // What "real" means here: headless Chromium loads the site from the local server (which applies
 // public/_headers), then, inside the page, uses the app's own modules exactly as the audit screen
@@ -17,7 +21,12 @@ import { chromium } from '@playwright/test';
 import { createServer } from '../tests/server/serve.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EVAL = path.join(ROOT, 'public/samples/eval');
+const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
+const SET = arg('--set') || 'eval';
+if (!/^[\w-]+$/.test(SET)) throw new Error('bad --set');
+const OPTS = arg('--options') ? JSON.parse(arg('--options')) : {};
+const PREFIX = SET + '-';
+const EVAL = path.join(ROOT, 'public/samples', SET);
 const truth = JSON.parse(fs.readFileSync(path.join(EVAL, 'ground-truth.json'), 'utf8'));
 const CLASSES = ['ok', 'missing', 'misplaced'];
 
@@ -27,7 +36,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.goto(`${base}/how-it-works.html`);
 
-const runOne = (file) => page.evaluate(async ({ file }) => {
+const runOne = (file) => page.evaluate(async ({ file, SET, OPTS }) => {
   const { decodePhoto, toJpeg } = await import('/js/ui/images.js');
   const { CvEngine } = await import('/js/worker/rpc-client.js');
   window.__eng ||= new CvEngine();
@@ -35,11 +44,11 @@ const runOne = (file) => page.evaluate(async ({ file }) => {
   const blob = async (u) => (await fetch(u)).blob();
   const std0 = await decodePhoto(await blob('/samples/5s-standard.jpg'));
   const std = await decodePhoto(await toJpeg(std0.canvas, 0.88), Math.max(std0.width, std0.height));
-  const aud = await decodePhoto(await blob(`/samples/eval/${file}`));
+  const aud = await decodePhoto(await blob(`/samples/${SET}/${file}`));
   const [s, a] = await Promise.all([createImageBitmap(std.canvas), createImageBitmap(aud.canvas)]);
   const t0 = performance.now();
   try {
-    const r = await window.__eng.call('5s:compare', { std: s, aud: a, zones }, [s, a]);
+    const r = await window.__eng.call('5s:compare', { std: s, aud: a, zones, opts: OPTS }, [s, a]);
     // Result picture: aligned audit photo + zone boxes labelled with the app's verdict.
     const c = new OffscreenCanvas(r.alignedWidth, r.alignedHeight), g = c.getContext('2d');
     g.putImageData(new ImageData(new Uint8ClampedArray(r.alignedPixels), r.alignedWidth, r.alignedHeight), 0, 0);
@@ -63,7 +72,7 @@ const runOne = (file) => page.evaluate(async ({ file }) => {
   } catch (e) {
     return { ok: false, code: e.code || null, message: e.message, ms: Math.round(performance.now() - t0) };
   }
-}, { file });
+}, { file, SET, OPTS });
 
 const confusion = Object.fromEntries(CLASSES.map((t) => [t, Object.fromEntries([...CLASSES, 'not scored'].map((p) => [p, 0]))]));
 const images = []; let zonesRight = 0, zonesTotal = 0, absErr = 0, scored = 0;
@@ -75,7 +84,7 @@ for (const img of truth.images) {
       matches: r.matches, inliers: r.inliers, otsu: r.otsu, thresholdUsed: r.thresholdUsed, warnings: r.warnings, zoneDetails: r.details, ms: r.ms });
     rec.wrongZones = Object.keys(img.expected).filter((n) => img.expected[n] !== r.statuses[n]);
     if (rec.wrongZones.length) {
-      rec.overlay = img.file.replace('eval-', 'result-');
+      rec.overlay = img.file.replace(PREFIX, 'result-');
       fs.writeFileSync(path.join(EVAL, rec.overlay), Buffer.from(r.overlay, 'base64'));
     }
     for (const n of Object.keys(img.expected)) { confusion[img.expected[n]][r.statuses[n]]++; zonesTotal++; if (img.expected[n] === r.statuses[n]) zonesRight++; }
@@ -92,7 +101,7 @@ await browser.close(); server.close();
 
 const results = {
   generatedBy: 'tools/run-5s-eval.mjs', runAt: new Date().toISOString(), browser: `Chromium ${browserVersion}`,
-  engine: 'public/js/cv/five-s.js with its default options (not tuned on this set)',
+  engine: 'public/js/cv/five-s.js ' + (Object.keys(OPTS).length ? 'with options ' + JSON.stringify(OPTS) : 'with its default options'), set: SET, options: OPTS,
   images: truth.images.length, zones: zonesTotal,
   zoneAccuracy: +(zonesRight / zonesTotal).toFixed(4), zonesRight,
   alignFailures: images.filter((i) => i.alignFailed).length,
@@ -109,3 +118,17 @@ const results = {
 fs.writeFileSync(path.join(EVAL, 'results.json'), JSON.stringify(results, null, 2) + '\n');
 console.log(`\nzone accuracy ${zonesRight}/${zonesTotal} = ${(100 * zonesRight / zonesTotal).toFixed(1)}%  score MAE ${results.scoreMAE}  align failures ${results.alignFailures}`);
 console.log(JSON.stringify(confusion));
+if (SET !== 'eval') {
+  console.log('\nper-condition (tag): zones right / zones');
+  for (const [tag, v] of Object.entries(results.byTag)) console.log(`  ${tag.padEnd(14)} ${v.zonesRight}/${v.zones}  ${(100 * v.accuracy).toFixed(1)}%  (${v.images} images)`);
+  console.log('\nper-zone details (changeRatio / matchScore / offset), * = wrong:');
+  for (const im of images) {
+    if (im.alignFailed) { console.log(`${im.file} ALIGN FAILED`); continue; }
+    console.log(`${im.file} [${im.tags.join(',')}] otsu ${im.otsu} thr ${im.thresholdUsed} inliers ${im.inliers}`);
+    for (const n of Object.keys(im.expected)) {
+      const d = im.zoneDetails[n], f = (x) => (typeof x === 'number' ? x.toFixed(3) : String(x));
+      const off = Array.isArray(d.offset) ? d.offset.map((x) => Math.round(x)).join(',') : (d.offset && typeof d.offset === 'object' ? JSON.stringify(d.offset) : d.offset);
+      console.log(`   ${im.wrongZones.includes(n) ? '*' : ' '} ${n.padEnd(12)} truth ${im.expected[n].padEnd(9)} got ${im.predicted[n].padEnd(9)} change ${f(d.changeRatio)} match ${f(d.matchScore)} off ${off}`);
+    }
+  }
+}

@@ -214,3 +214,17 @@ risks: label is practitioner judgment; same-color look-alike still passes (known
 Routing: Mira **approves Out of place** (decision logged below). Kai's `needs` for Otto pasted into O1's prompt; Rio/Wren items go to wave 5; the §2 wording update goes to Kai in wave 5 alongside the page.
 
 **Decision (Mira, 2026-12-10):** a different-colored look-alike in a slot is reported **Out of place** with a reason line and no arrow. No fourth status.
+
+**V1 Vera (qa-test-engineer)** → `tools/make-5s-tune.py`, `tools/run-5s-eval.mjs` (`--set`, `--options`), `public/samples/tune/`
+```
+HANDOFF
+status: DONE
+summary: 30 new synthetic photos (150 zones: 88 ok, 33 missing, 29 misplaced), seed base 1000, randomly sampled conditions;
+  eval/ never opened. v1 engine on the TUNE set: 47.3% zones (71/150), score MAE 32.9, 2 align failures (far away).
+contracts: python3 -I tools/make-5s-tune.py ; node tools/run-5s-eval.mjs --set tune --options '<json>' (merged over five-s.js DEFAULTS)
+needs: Otto - tune with --options sweeps; dim OK zones read changeRatio 0.7-0.9 after good alignment; only 2/29 misplaced found.
+risks: tune set may be harder than test set (unknown by design); results.json/overlays in tune/ regenerate each run.
+```
+Routing: contract + failure patterns + Kai's needs pasted into O1 (Otto).
+
+## Wave 2

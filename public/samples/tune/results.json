@@ -1,0 +1,2012 @@
+{
+  "generatedBy": "tools/run-5s-eval.mjs",
+  "runAt": "2026-12-10T02:37:27.599Z",
+  "browser": "Chromium 158.0.8127.88",
+  "engine": "public/js/cv/five-s.js with its default options",
+  "set": "tune",
+  "options": {},
+  "images": 30,
+  "zones": 150,
+  "zoneAccuracy": 0.4733,
+  "zonesRight": 71,
+  "alignFailures": 2,
+  "scoreMAE": 32.86,
+  "scoreMAEOver": "images that aligned automatically",
+  "imagesAllZonesRight": 1,
+  "byTag": {
+    "baseline": {
+      "images": 2,
+      "zones": 10,
+      "zonesRight": 8,
+      "accuracy": 0.8
+    },
+    "hard": {
+      "images": 13,
+      "zones": 65,
+      "zonesRight": 27,
+      "accuracy": 0.415
+    },
+    "look-alike": {
+      "images": 5,
+      "zones": 25,
+      "zonesRight": 13,
+      "accuracy": 0.52
+    },
+    "distance": {
+      "images": 5,
+      "zones": 25,
+      "zonesRight": 8,
+      "accuracy": 0.32
+    },
+    "warm": {
+      "images": 2,
+      "zones": 10,
+      "zonesRight": 9,
+      "accuracy": 0.9
+    },
+    "angle": {
+      "images": 19,
+      "zones": 95,
+      "zonesRight": 46,
+      "accuracy": 0.484
+    },
+    "glare": {
+      "images": 5,
+      "zones": 25,
+      "zonesRight": 8,
+      "accuracy": 0.32
+    },
+    "occlusion": {
+      "images": 3,
+      "zones": 15,
+      "zonesRight": 7,
+      "accuracy": 0.467
+    },
+    "dim": {
+      "images": 5,
+      "zones": 25,
+      "zonesRight": 5,
+      "accuracy": 0.2
+    },
+    "blur": {
+      "images": 4,
+      "zones": 20,
+      "zonesRight": 7,
+      "accuracy": 0.35
+    },
+    "extreme-angle": {
+      "images": 3,
+      "zones": 15,
+      "zonesRight": 7,
+      "accuracy": 0.467
+    },
+    "shadow": {
+      "images": 5,
+      "zones": 25,
+      "zonesRight": 12,
+      "accuracy": 0.48
+    },
+    "cool": {
+      "images": 3,
+      "zones": 15,
+      "zonesRight": 5,
+      "accuracy": 0.333
+    },
+    "bright": {
+      "images": 1,
+      "zones": 5,
+      "zonesRight": 1,
+      "accuracy": 0.2
+    }
+  },
+  "confusion": {
+    "ok": {
+      "ok": 45,
+      "missing": 34,
+      "misplaced": 3,
+      "not scored": 6
+    },
+    "missing": {
+      "ok": 8,
+      "missing": 24,
+      "misplaced": 0,
+      "not scored": 1
+    },
+    "misplaced": {
+      "ok": 7,
+      "missing": 17,
+      "misplaced": 2,
+      "not scored": 3
+    }
+  },
+  "confusionNote": "rows = right answer, columns = what the app said",
+  "perImage": [
+    {
+      "file": "tune-01.jpg",
+      "title": "sampled: normal, blur 0.7",
+      "tags": [
+        "baseline"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 100,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 1334,
+      "inliers": 1216,
+      "otsu": 75,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.06,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 1138,
+      "wrongZones": [
+        "Screwdriver"
+      ],
+      "overlay": "result-01.jpg"
+    },
+    {
+      "file": "tune-02.jpg",
+      "title": "sampled: warm, blur 0.8, look-alike Screwdriver",
+      "tags": [
+        "hard",
+        "look-alike",
+        "distance",
+        "warm"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 80,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 804,
+      "inliers": 653,
+      "otsu": 81,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.156,
+          "matchScore": 0.244,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.037,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 643,
+      "wrongZones": [
+        "Screwdriver"
+      ],
+      "overlay": "result-02.jpg"
+    },
+    {
+      "file": "tune-03.jpg",
+      "title": "sampled: glare, blur 0.7",
+      "tags": [
+        "angle",
+        "glare"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "score": 40,
+      "scoreError": 0,
+      "alignMethod": "orb",
+      "matches": 485,
+      "inliers": 384,
+      "otsu": 51,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.001,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.972,
+          "matchScore": 0.842,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.971,
+          "matchScore": 0.556,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.322,
+          "matchScore": 0.258,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.078,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 694,
+      "wrongZones": [
+        "Wrench",
+        "Pliers"
+      ],
+      "overlay": "result-03.jpg"
+    },
+    {
+      "file": "tune-04.jpg",
+      "title": "sampled: dim, blur 2.4, occluder rag",
+      "tags": [
+        "hard",
+        "occlusion",
+        "dim",
+        "blur"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -60,
+      "alignMethod": "orb",
+      "matches": 341,
+      "inliers": 240,
+      "otsu": 63,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.759,
+          "matchScore": 0.543,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.567,
+          "matchScore": 0.911,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.679,
+          "matchScore": 0.871,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.791,
+          "matchScore": 0.242,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.845,
+          "matchScore": 0.836,
+          "offset": null
+        }
+      },
+      "ms": 580,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Screwdriver",
+        "Pliers"
+      ],
+      "overlay": "result-04.jpg"
+    },
+    {
+      "file": "tune-05.jpg",
+      "title": "sampled: dim, blur 0.7",
+      "tags": [
+        "distance",
+        "angle",
+        "dim"
+      ],
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "misplaced",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 20,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -20,
+      "alignMethod": "orb",
+      "matches": 520,
+      "inliers": 413,
+      "otsu": 55,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.879,
+          "matchScore": 0.899,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.842,
+          "matchScore": 0.978,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.921,
+          "matchScore": 0.629,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.838,
+          "matchScore": 0.27,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.899,
+          "matchScore": 0.883,
+          "offset": null
+        }
+      },
+      "ms": 721,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-05.jpg"
+    },
+    {
+      "file": "tune-06.jpg",
+      "title": "sampled: dim, blur 0.9",
+      "tags": [
+        "hard",
+        "extreme-angle",
+        "dim"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -80,
+      "alignMethod": "orb",
+      "matches": 344,
+      "inliers": 250,
+      "otsu": 52,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.693,
+          "matchScore": 0.955,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.843,
+          "matchScore": 0.977,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.881,
+          "matchScore": 0.969,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.842,
+          "matchScore": 0.267,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.754,
+          "matchScore": 0.958,
+          "offset": null
+        }
+      },
+      "ms": 607,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Screwdriver",
+        "Pliers"
+      ],
+      "overlay": "result-06.jpg"
+    },
+    {
+      "file": "tune-07.jpg",
+      "title": "sampled: normal, blur 1.3",
+      "tags": [
+        "baseline"
+      ],
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 60,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 626,
+      "inliers": 512,
+      "otsu": 63,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.146,
+          "matchScore": 0.882,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.154,
+          "matchScore": 0.239,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.086,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 545,
+      "wrongZones": [
+        "Pliers"
+      ],
+      "overlay": "result-07.jpg"
+    },
+    {
+      "file": "tune-08.jpg",
+      "title": "sampled: normal, blur 0.9",
+      "tags": [
+        "angle"
+      ],
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "misplaced",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 60,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 645,
+      "inliers": 509,
+      "otsu": 64,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.144,
+          "matchScore": 0.889,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.153,
+          "matchScore": 0.236,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.06,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 614,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Screwdriver"
+      ],
+      "overlay": "result-08.jpg"
+    },
+    {
+      "file": "tune-09.jpg",
+      "title": "sampled: shadow_blob, blur 1.3, look-alike Wrench",
+      "tags": [
+        "hard",
+        "look-alike",
+        "angle",
+        "shadow"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "misplaced"
+      },
+      "score": 20,
+      "scoreError": -40,
+      "alignMethod": "orb",
+      "matches": 470,
+      "inliers": 347,
+      "otsu": 44,
+      "thresholdUsed": 44,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.142,
+          "matchScore": 0.451,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.616,
+          "matchScore": 0.427,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.851,
+          "matchScore": 0.949,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.404,
+          "matchScore": 0.637,
+          "offset": [
+            -510,
+            0
+          ]
+        }
+      },
+      "ms": 564,
+      "wrongZones": [
+        "Screwdriver",
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-09.jpg"
+    },
+    {
+      "file": "tune-10.jpg",
+      "title": "sampled: glare, blur 0.8",
+      "tags": [
+        "glare"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "misplaced",
+        "Screwdriver": "misplaced",
+        "Tape measure": "misplaced",
+        "Pliers": "missing"
+      },
+      "expectedScore": 20,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "score": 40,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 443,
+      "inliers": 357,
+      "otsu": 52,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.906,
+          "matchScore": 0.321,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.958,
+          "matchScore": 0.549,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.275,
+          "matchScore": 0.349,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.081,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 558,
+      "wrongZones": [
+        "Wrench",
+        "Screwdriver",
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-10.jpg"
+    },
+    {
+      "file": "tune-11.jpg",
+      "title": "sampled: cool, blur 0.8",
+      "tags": [
+        "hard",
+        "distance",
+        "cool"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100,
+      "alignFailed": true,
+      "error": "The photos look too different in scale.",
+      "code": "ALIGN_FAILED",
+      "ms": 404,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Screwdriver",
+        "Tape measure",
+        "Pliers"
+      ]
+    },
+    {
+      "file": "tune-12.jpg",
+      "title": "sampled: glare, blur 0.8",
+      "tags": [
+        "angle",
+        "glare"
+      ],
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 40,
+      "scoreError": 0,
+      "alignMethod": "orb",
+      "matches": 690,
+      "inliers": 564,
+      "otsu": 48,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.143,
+          "matchScore": 0.886,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.911,
+          "matchScore": 0.801,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.957,
+          "matchScore": 0.545,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.023,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.09,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 542,
+      "wrongZones": [
+        "Wrench",
+        "Screwdriver",
+        "Pliers"
+      ],
+      "overlay": "result-12.jpg"
+    },
+    {
+      "file": "tune-13.jpg",
+      "title": "sampled: shadow_diag, blur 0.7",
+      "tags": [
+        "shadow"
+      ],
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 40,
+      "scoreError": -20,
+      "alignMethod": "orb",
+      "matches": 906,
+      "inliers": 776,
+      "otsu": 40,
+      "thresholdUsed": 40,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.901,
+          "matchScore": 0.899,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.881,
+          "matchScore": 0.954,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.279,
+          "matchScore": 0.419,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 623,
+      "wrongZones": [
+        "Wrench"
+      ],
+      "overlay": "result-13.jpg"
+    },
+    {
+      "file": "tune-14.jpg",
+      "title": "sampled: bright, blur 0.9, look-alike Wrench",
+      "tags": [
+        "hard",
+        "look-alike",
+        "angle",
+        "bright"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -60,
+      "alignMethod": "orb",
+      "matches": 888,
+      "inliers": 760,
+      "otsu": 33,
+      "thresholdUsed": 33,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.206,
+          "matchScore": 0.99,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.913,
+          "matchScore": 0.542,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.919,
+          "matchScore": 0.634,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.696,
+          "matchScore": 0.971,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.704,
+          "matchScore": 0.974,
+          "offset": null
+        }
+      },
+      "ms": 655,
+      "wrongZones": [
+        "Hammer",
+        "Screwdriver",
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-14.jpg"
+    },
+    {
+      "file": "tune-15.jpg",
+      "title": "sampled: dim, blur 2.4",
+      "tags": [
+        "angle",
+        "dim",
+        "blur"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -80,
+      "alignMethod": "orb",
+      "matches": 318,
+      "inliers": 217,
+      "otsu": 56,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.589,
+          "matchScore": 0.912,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.615,
+          "matchScore": 0.321,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.738,
+          "matchScore": 0.878,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.596,
+          "matchScore": 0.938,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.656,
+          "matchScore": 0.905,
+          "offset": null
+        }
+      },
+      "ms": 601,
+      "wrongZones": [
+        "Hammer",
+        "Screwdriver",
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-15.jpg"
+    },
+    {
+      "file": "tune-16.jpg",
+      "title": "sampled: normal, blur 0.9, occluder clip",
+      "tags": [
+        "hard",
+        "occlusion",
+        "angle"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "misplaced"
+      },
+      "score": 60,
+      "scoreError": -40,
+      "alignMethod": "orb",
+      "matches": 1104,
+      "inliers": 1004,
+      "otsu": 54,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.204,
+          "matchScore": 0.405,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.201,
+          "matchScore": 0.635,
+          "offset": [
+            -918,
+            0
+          ]
+        }
+      },
+      "ms": 536,
+      "wrongZones": [
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-16.jpg"
+    },
+    {
+      "file": "tune-17.jpg",
+      "title": "sampled: normal, blur 0.8",
+      "tags": [
+        "angle"
+      ],
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 80,
+      "scoreError": 0,
+      "alignMethod": "orb",
+      "matches": 648,
+      "inliers": 526,
+      "otsu": 15,
+      "thresholdUsed": 25,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.163,
+          "matchScore": 0.897,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 587,
+      "wrongZones": [
+        "Hammer"
+      ],
+      "overlay": "result-17.jpg"
+    },
+    {
+      "file": "tune-18.jpg",
+      "title": "sampled: cool, blur 1.0",
+      "tags": [
+        "hard",
+        "extreme-angle",
+        "cool"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "misplaced",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 80,
+      "scoreError": 40,
+      "alignMethod": "orb",
+      "matches": 362,
+      "inliers": 261,
+      "otsu": 72,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.155,
+          "matchScore": 0.239,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.06,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.077,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 489,
+      "wrongZones": [
+        "Wrench",
+        "Screwdriver",
+        "Pliers"
+      ],
+      "overlay": "result-18.jpg"
+    },
+    {
+      "file": "tune-19.jpg",
+      "title": "sampled: cool, blur 0.8",
+      "tags": [
+        "angle",
+        "cool"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 100,
+      "scoreError": 40,
+      "alignMethod": "orb",
+      "matches": 557,
+      "inliers": 429,
+      "otsu": 59,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.057,
+          "matchScore": null,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.06,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.046,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.071,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 509,
+      "wrongZones": [
+        "Screwdriver",
+        "Pliers"
+      ],
+      "overlay": "result-19.jpg"
+    },
+    {
+      "file": "tune-20.jpg",
+      "title": "sampled: very_dim, blur 0.7",
+      "tags": [
+        "angle",
+        "dim"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -80,
+      "alignMethod": "orb",
+      "matches": 651,
+      "inliers": 539,
+      "otsu": 65,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.825,
+          "matchScore": 0.95,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.92,
+          "matchScore": 0.361,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.915,
+          "matchScore": 0.958,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.87,
+          "matchScore": 0.985,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.862,
+          "matchScore": 0.93,
+          "offset": null
+        }
+      },
+      "ms": 624,
+      "wrongZones": [
+        "Hammer",
+        "Screwdriver",
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-20.jpg"
+    },
+    {
+      "file": "tune-21.jpg",
+      "title": "sampled: normal, blur 0.8, look-alike Hammer",
+      "tags": [
+        "hard",
+        "look-alike",
+        "angle"
+      ],
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "misplaced",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 60,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 869,
+      "inliers": 744,
+      "otsu": 57,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.157,
+          "matchScore": 0.63,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.153,
+          "matchScore": 0.357,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.072,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 525,
+      "wrongZones": [
+        "Wrench",
+        "Pliers"
+      ],
+      "overlay": "result-21.jpg"
+    },
+    {
+      "file": "tune-22.jpg",
+      "title": "sampled: glare_big, blur 2.0",
+      "tags": [
+        "angle",
+        "glare",
+        "blur"
+      ],
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "ok",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -40,
+      "alignMethod": "orb",
+      "matches": 318,
+      "inliers": 233,
+      "otsu": 60,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.145,
+          "matchScore": 0.864,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.25,
+          "matchScore": 0.837,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.969,
+          "matchScore": 0.494,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.851,
+          "matchScore": 0.586,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.628,
+          "matchScore": 0.783,
+          "offset": null
+        }
+      },
+      "ms": 594,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Tape measure"
+      ],
+      "overlay": "result-22.jpg"
+    },
+    {
+      "file": "tune-23.jpg",
+      "title": "sampled: glare_big, blur 0.7",
+      "tags": [
+        "hard",
+        "distance",
+        "glare"
+      ],
+      "expected": {
+        "Hammer": "misplaced",
+        "Wrench": "misplaced",
+        "Screwdriver": "missing",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "expectedScore": 20,
+      "alignFailed": true,
+      "error": "The photos look too different in scale.",
+      "code": "ALIGN_FAILED",
+      "ms": 419,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Screwdriver",
+        "Tape measure",
+        "Pliers"
+      ]
+    },
+    {
+      "file": "tune-24.jpg",
+      "title": "sampled: normal, blur 0.8",
+      "tags": [
+        "angle"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "misplaced",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "ok"
+      },
+      "score": 80,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 883,
+      "inliers": 741,
+      "otsu": 78,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.06,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.192,
+          "matchScore": 0.35,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 594,
+      "wrongZones": [
+        "Screwdriver"
+      ],
+      "overlay": "result-24.jpg"
+    },
+    {
+      "file": "tune-25.jpg",
+      "title": "sampled: shadow_band, blur 0.9",
+      "tags": [
+        "angle",
+        "shadow"
+      ],
+      "expected": {
+        "Hammer": "missing",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "missing"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "missing",
+        "Pliers": "missing"
+      },
+      "score": 0,
+      "scoreError": -60,
+      "alignMethod": "orb",
+      "matches": 930,
+      "inliers": 774,
+      "otsu": 45,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.439,
+          "matchScore": 0.679,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.386,
+          "matchScore": 0.798,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.373,
+          "matchScore": 0.784,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.408,
+          "matchScore": 0.832,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.485,
+          "matchScore": 0.585,
+          "offset": null
+        }
+      },
+      "ms": 520,
+      "wrongZones": [
+        "Wrench",
+        "Screwdriver",
+        "Tape measure"
+      ],
+      "overlay": "result-25.jpg"
+    },
+    {
+      "file": "tune-26.jpg",
+      "title": "sampled: shadow_diag, blur 2.4, look-alike Wrench",
+      "tags": [
+        "hard",
+        "look-alike",
+        "distance",
+        "angle",
+        "shadow",
+        "blur"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 80,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 40,
+      "scoreError": -40,
+      "alignMethod": "orb",
+      "matches": 339,
+      "inliers": 235,
+      "otsu": 42,
+      "thresholdUsed": 42,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.695,
+          "matchScore": 0.895,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.84,
+          "matchScore": 0.424,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.158,
+          "matchScore": 0.493,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 453,
+      "wrongZones": [
+        "Hammer",
+        "Screwdriver"
+      ],
+      "overlay": "result-26.jpg"
+    },
+    {
+      "file": "tune-27.jpg",
+      "title": "sampled: shadow_diag, blur 1.0",
+      "tags": [
+        "angle",
+        "shadow"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "misplaced"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "missing",
+        "Wrench": "missing",
+        "Screwdriver": "missing",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "score": 20,
+      "scoreError": -40,
+      "alignMethod": "orb",
+      "matches": 441,
+      "inliers": 325,
+      "otsu": 42,
+      "thresholdUsed": 42,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.741,
+          "matchScore": 0.945,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.882,
+          "matchScore": 0.912,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.216,
+          "matchScore": 0.533,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.194,
+          "matchScore": 0.886,
+          "offset": [
+            -730,
+            440
+          ]
+        },
+        "Pliers": {
+          "changeRatio": 0.094,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 475,
+      "wrongZones": [
+        "Hammer",
+        "Wrench",
+        "Screwdriver",
+        "Pliers"
+      ],
+      "overlay": "result-27.jpg"
+    },
+    {
+      "file": "tune-28.jpg",
+      "title": "sampled: normal, blur 0.9, occluder clip",
+      "tags": [
+        "hard",
+        "occlusion",
+        "angle"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "expectedScore": 60,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "missing",
+        "Pliers": "misplaced"
+      },
+      "score": 40,
+      "scoreError": -20,
+      "alignMethod": "orb",
+      "matches": 890,
+      "inliers": 777,
+      "otsu": 71,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.154,
+          "matchScore": 0.243,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.298,
+          "matchScore": 0.287,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0.271,
+          "matchScore": 0.634,
+          "offset": [
+            -692,
+            2
+          ]
+        }
+      },
+      "ms": 641,
+      "wrongZones": [
+        "Tape measure",
+        "Pliers"
+      ],
+      "overlay": "result-28.jpg"
+    },
+    {
+      "file": "tune-29.jpg",
+      "title": "sampled: warm, blur 0.9",
+      "tags": [
+        "angle",
+        "warm"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "expectedScore": 100,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "ok",
+        "Screwdriver": "ok",
+        "Tape measure": "ok",
+        "Pliers": "ok"
+      },
+      "score": 100,
+      "scoreError": 0,
+      "alignMethod": "orb",
+      "matches": 716,
+      "inliers": 588,
+      "otsu": 17,
+      "thresholdUsed": 25,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0.023,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0.077,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Pliers": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 653,
+      "wrongZones": []
+    },
+    {
+      "file": "tune-30.jpg",
+      "title": "sampled: normal, blur 0.7",
+      "tags": [
+        "hard",
+        "extreme-angle"
+      ],
+      "expected": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "missing"
+      },
+      "expectedScore": 40,
+      "predicted": {
+        "Hammer": "ok",
+        "Wrench": "missing",
+        "Screwdriver": "ok",
+        "Tape measure": "misplaced",
+        "Pliers": "ok"
+      },
+      "score": 60,
+      "scoreError": 20,
+      "alignMethod": "orb",
+      "matches": 301,
+      "inliers": 190,
+      "otsu": 74,
+      "thresholdUsed": 45,
+      "warnings": [],
+      "zoneDetails": {
+        "Hammer": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Wrench": {
+          "changeRatio": 0.154,
+          "matchScore": 0.236,
+          "offset": null
+        },
+        "Screwdriver": {
+          "changeRatio": 0,
+          "matchScore": null,
+          "offset": null
+        },
+        "Tape measure": {
+          "changeRatio": 0.192,
+          "matchScore": 0.89,
+          "offset": [
+            -730,
+            440
+          ]
+        },
+        "Pliers": {
+          "changeRatio": 0.058,
+          "matchScore": null,
+          "offset": null
+        }
+      },
+      "ms": 511,
+      "wrongZones": [
+        "Pliers"
+      ],
+      "overlay": "result-30.jpg"
+    }
+  ]
+}
