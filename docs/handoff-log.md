@@ -303,3 +303,19 @@ Routing: the deleted `tune/result-*.jpg` are Vera's runner cleanup from V3 (aske
 Vera's tune reproduction runs on unchanged code: O2 Otto memory/validation hardening **with no change in any verdict**
 (checked by re-running the tune set: every zone status must be identical) · T2 Tess CV_EXCEPTION mapping in cv-worker.js.
 Perf items deferred (not needed for correctness; listed as open).
+
+**V3 Vera (qa-test-engineer), review of O1** → `tools/run-5s-eval.mjs` (`--out`, `--overlay-prefix`, stale-overlay cleanup), `tests/e2e/memory.spec.mjs` (AC-MEM-02), `tests/e2e/five-s-v2.spec.mjs` (new)
+```
+HANDOFF
+status: APPROVED (tune numbers reproduced 3x: 123/150 = 82.0%, MAE 1.43, 2 align failures, same confusion)
+summary: AC-MEM-02: Wasm heap and probe flat over 66 compares. v2 regression tests on tune photos (dim -> OK; colored
+  look-alike -> misplaced/color-mismatch/offset null). UI reason line test marked test.fail() until Rio ships it.
+  npm test: 30 unit + 35 Chromium e2e green.
+contracts: eval run = node tools/run-5s-eval.mjs --set eval --out results-v2.json --overlay-prefix result-v2-
+needs: Rio (reason line) · Kai/Mira (eval truth vs v2 look-alike rule) · Mira (eval-results unit test -> results-v2.json)
+risks: speed: runner wall-clock ~1.5 s/image incl. decode + overlay encode; ~550 ms per compare in page (matches Otto's
+  engine figure, which is the compare call, not the runner).
+```
+Routing: speed claim clarified (engine call ~0.55-0.6 s; runner 1.5 s includes overlay drawing). Eval truth question already
+decided (not edited; mismatch counted wrong and disclosed). Wave 3b dispatched in parallel on disjoint files:
+O2 Otto (five-s.js hardening, verdicts must be identical on tune) · T2 Tess (cv-worker.js CV_EXCEPTION) · R1 Rio (audit.js reason line).

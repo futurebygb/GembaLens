@@ -55,3 +55,37 @@ test('AC-WASM-02 a stuck request times out, the worker is terminated and respawn
   });
   expect(r).toEqual({ code: 'TIMEOUT', restarts: 1, score: 60 });
 });
+
+// AC-MEM-02: 5S Snap compare leaks nothing. Same probes as AC-MEM-01 (cv.HEAP8.length + heap-top malloc address,
+// read through the worker's own 'diag'), measured after a warm-up round and after N more rounds over the three sample
+// photos (standard vs. audit, vs. after, and the standard against itself). Wasm memory never shrinks, so a leaked
+// 1280x~960 RGBA Mat (~4.9 MB) per call would move the heap top by ~hundreds of MB over N rounds.
+test('AC-MEM-02 5S compare: Wasm heap flat across 20 rounds x 3 photos; results stay correct', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/index.html#/settings');
+  const run = (rounds) => page.evaluate(async (rounds) => {
+    const { CvEngine } = await import('/js/worker/rpc-client.js');
+    window.__memEng ||= new CvEngine();
+    const e = window.__memEng;
+    const zones = (await (await fetch('/samples/5s-sample-zones.json')).json()).zones;
+    const bm = async (u) => createImageBitmap(await (await fetch(u)).blob());
+    const scores = [], probes = [], heaps = []; let ms = 0, n = 0;
+    for (let i = 0; i < rounds; i++) {
+      for (const f of ['5s-audit.jpg', '5s-audit-after.jpg', '5s-standard.jpg']) {
+        const s = await bm('/samples/5s-standard.jpg'), a = await bm('/samples/' + f);
+        const t0 = performance.now(); const r = await e.call('5s:compare', { std: s, aud: a, zones }, [s, a]); ms += performance.now() - t0; n++;
+        if (i === rounds - 1) scores.push(r.score);
+      }
+      const d = await e.call('diag'); probes.push(d.probePtr); heaps.push(d.heapBytes);
+    }
+    return { scores, probes, heaps, msPerCompare: ms / n, restarts: e.restarts };
+  }, rounds);
+  const warm = await run(2);
+  const r = await run(20);
+  console.log('memory-5s', JSON.stringify({ msPerCompare: Math.round(r.msPerCompare), heapBytes: [...new Set(r.heaps)], warmProbe: warm.probes.at(-1), probeMin: Math.min(...r.probes), probeMax: Math.max(...r.probes), scores: r.scores }));
+  test.info().annotations.push({ type: 'memory', description: JSON.stringify({ heapBytes: [...new Set(r.heaps)], warmProbe: warm.probes.at(-1), probeMax: Math.max(...r.probes) }) });
+  expect(new Set([...warm.heaps, ...r.heaps]).size).toBe(1);                       // the Wasm heap never grew after the first round
+  expect(Math.max(...r.probes) - warm.probes.at(-1)).toBeLessThan(256 * 1024);     // heap top did not creep
+  expect(r.scores).toEqual([60, 100, 100]);                                        // still the right answers after 66 compares
+  expect(r.restarts).toBe(0);                                                      // no timeout/restart hid a leak
+});

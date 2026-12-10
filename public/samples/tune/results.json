@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/run-5s-eval.mjs",
-  "runAt": "2026-12-10T03:15:48.777Z",
+  "runAt": "2026-12-10T03:23:08.807Z",
   "browser": "Chromium 158.0.8127.88",
   "engine": "public/js/cv/five-s.js with its default options",
   "set": "tune",
@@ -180,7 +180,7 @@
           "offset": null
         }
       },
-      "ms": 884,
+      "ms": 913,
       "wrongZones": []
     },
     {
@@ -242,7 +242,7 @@
           "offset": null
         }
       },
-      "ms": 633,
+      "ms": 591,
       "wrongZones": [
         "Screwdriver"
       ],
@@ -367,7 +367,7 @@
           "offset": null
         }
       },
-      "ms": 574,
+      "ms": 561,
       "wrongZones": [
         "Pliers"
       ],
@@ -434,7 +434,7 @@
           "offset": null
         }
       },
-      "ms": 647,
+      "ms": 587,
       "wrongZones": [
         "Hammer",
         "Pliers"
@@ -499,7 +499,7 @@
           "offset": null
         }
       },
-      "ms": 611,
+      "ms": 552,
       "wrongZones": []
     },
     {
@@ -558,7 +558,7 @@
           "offset": null
         }
       },
-      "ms": 604,
+      "ms": 576,
       "wrongZones": [
         "Pliers"
       ],
@@ -623,7 +623,7 @@
           "offset": null
         }
       },
-      "ms": 709,
+      "ms": 606,
       "wrongZones": [
         "Hammer",
         "Wrench"
@@ -692,7 +692,7 @@
           "offset": null
         }
       },
-      "ms": 647,
+      "ms": 596,
       "wrongZones": []
     },
     {
@@ -757,7 +757,7 @@
           "offset": null
         }
       },
-      "ms": 602,
+      "ms": 592,
       "wrongZones": [
         "Wrench"
       ],
@@ -782,7 +782,7 @@
       "alignFailed": true,
       "error": "The photos look too different in scale.",
       "code": "ALIGN_FAILED",
-      "ms": 335,
+      "ms": 341,
       "wrongZones": [
         "Hammer",
         "Wrench",
@@ -851,7 +851,7 @@
           "offset": null
         }
       },
-      "ms": 617,
+      "ms": 634,
       "wrongZones": []
     },
     {
@@ -910,7 +910,7 @@
           "offset": null
         }
       },
-      "ms": 580,
+      "ms": 561,
       "wrongZones": []
     },
     {
@@ -975,7 +975,7 @@
           "offset": null
         }
       },
-      "ms": 572,
+      "ms": 564,
       "wrongZones": []
     },
     {
@@ -1036,7 +1036,7 @@
           "offset": null
         }
       },
-      "ms": 572,
+      "ms": 557,
       "wrongZones": []
     },
     {
@@ -1097,7 +1097,7 @@
           "offset": null
         }
       },
-      "ms": 581,
+      "ms": 589,
       "wrongZones": []
     },
     {
@@ -1156,7 +1156,7 @@
           "offset": null
         }
       },
-      "ms": 573,
+      "ms": 584,
       "wrongZones": [
         "Hammer"
       ],
@@ -1220,7 +1220,7 @@
           "offset": null
         }
       },
-      "ms": 664,
+      "ms": 648,
       "wrongZones": [
         "Wrench"
       ],
@@ -1286,7 +1286,7 @@
           "offset": null
         }
       },
-      "ms": 584,
+      "ms": 578,
       "wrongZones": []
     },
     {
@@ -1346,7 +1346,7 @@
           "offset": null
         }
       },
-      "ms": 557,
+      "ms": 535,
       "wrongZones": []
     },
     {
@@ -1407,7 +1407,7 @@
           "offset": null
         }
       },
-      "ms": 663,
+      "ms": 573,
       "wrongZones": [
         "Hammer",
         "Wrench",
@@ -1476,7 +1476,7 @@
           "offset": null
         }
       },
-      "ms": 604,
+      "ms": 583,
       "wrongZones": [
         "Tape measure",
         "Pliers"
@@ -1502,7 +1502,7 @@
       "alignFailed": true,
       "error": "The photos look too different in scale.",
       "code": "ALIGN_FAILED",
-      "ms": 405,
+      "ms": 355,
       "wrongZones": [
         "Hammer",
         "Wrench",
@@ -1570,7 +1570,7 @@
           "offset": null
         }
       },
-      "ms": 592,
+      "ms": 584,
       "wrongZones": []
     },
     {
@@ -1630,7 +1630,7 @@
           "offset": null
         }
       },
-      "ms": 594,
+      "ms": 562,
       "wrongZones": []
     },
     {
@@ -1694,7 +1694,7 @@
           "offset": null
         }
       },
-      "ms": 575,
+      "ms": 593,
       "wrongZones": []
     },
     {
@@ -1757,7 +1757,7 @@
           "offset": null
         }
       },
-      "ms": 590,
+      "ms": 598,
       "wrongZones": [
         "Pliers"
       ],
@@ -1824,7 +1824,7 @@
           "offset": null
         }
       },
-      "ms": 608,
+      "ms": 611,
       "wrongZones": [
         "Pliers"
       ],
@@ -1887,7 +1887,7 @@
           "offset": null
         }
       },
-      "ms": 572,
+      "ms": 546,
       "wrongZones": []
     },
     {
@@ -1950,7 +1950,7 @@
           "offset": null
         }
       },
-      "ms": 618,
+      "ms": 607,
       "wrongZones": []
     }
   ]

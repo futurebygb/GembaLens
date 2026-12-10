@@ -3,6 +3,10 @@
 // usage: node tools/run-5s-eval.mjs                         (eval set: writes public/samples/eval/results.json)
 //        node tools/run-5s-eval.mjs --set tune              (tuning set: public/samples/tune/results.json)
 //        node tools/run-5s-eval.mjs --set tune --options '{"tOk":0.2,"tMatch":0.55}'
+// --out <file>             results file name inside the set folder (default results.json), so a later run does not overwrite earlier results.
+// --overlay-prefix <pfx>   prefix of the result pictures (default 'result-'), e.g. 'result-v2-'. At the start of a run only old
+//                          <pfx>*.jpg files in the set folder are deleted (the default 'result-' never touches 'result-v*' files).
+// Eval run for engine v2 (keeps v1's results.json and result-*.jpg):  node tools/run-5s-eval.mjs --set eval --out results-v2.json --overlay-prefix result-v2-
 // --options is passed as `opts` of the 5s:compare payload (merged over the engine DEFAULTS in five-s.js).
 // The tuning set is for tuning only; the eval set is the untouched test set.
 //
@@ -26,8 +30,16 @@ const SET = arg('--set') || 'eval';
 if (!/^[\w-]+$/.test(SET)) throw new Error('bad --set');
 const OPTS = arg('--options') ? JSON.parse(arg('--options')) : {};
 const PREFIX = SET + '-';
+const OUT = arg('--out') || 'results.json';
+if (!/^[\w.-]+\.json$/.test(OUT) || OUT === 'ground-truth.json') throw new Error('bad --out (a plain *.json file name, not ground-truth.json)');
+const OVERLAY = arg('--overlay-prefix') || 'result-';
+if (!/^[\w-]+$/.test(OVERLAY)) throw new Error('bad --overlay-prefix');
 const EVAL = path.join(ROOT, 'public/samples', SET);
 const truth = JSON.parse(fs.readFileSync(path.join(EVAL, 'ground-truth.json'), 'utf8'));
+// Remove stale overlays of an earlier run (only files with our prefix; default prefix spares result-v* files).
+for (const f of fs.readdirSync(EVAL)) {
+  if (f.startsWith(OVERLAY) && f.endsWith('.jpg') && !(OVERLAY === 'result-' && f.startsWith('result-v'))) fs.unlinkSync(path.join(EVAL, f));
+}
 const CLASSES = ['ok', 'missing', 'misplaced'];
 
 const server = createServer(); await new Promise((r) => server.listen(0, r));
@@ -84,7 +96,7 @@ for (const img of truth.images) {
       matches: r.matches, inliers: r.inliers, otsu: r.otsu, thresholdUsed: r.thresholdUsed, warnings: r.warnings, zoneDetails: r.details, ms: r.ms });
     rec.wrongZones = Object.keys(img.expected).filter((n) => img.expected[n] !== r.statuses[n]);
     if (rec.wrongZones.length) {
-      rec.overlay = img.file.replace(PREFIX, 'result-');
+      rec.overlay = img.file.replace(PREFIX, OVERLAY);
       fs.writeFileSync(path.join(EVAL, rec.overlay), Buffer.from(r.overlay, 'base64'));
     }
     for (const n of Object.keys(img.expected)) { confusion[img.expected[n]][r.statuses[n]]++; zonesTotal++; if (img.expected[n] === r.statuses[n]) zonesRight++; }
@@ -115,7 +127,7 @@ const results = {
   confusion, confusionNote: 'rows = right answer, columns = what the app said',
   perImage: images,
 };
-fs.writeFileSync(path.join(EVAL, 'results.json'), JSON.stringify(results, null, 2) + '\n');
+fs.writeFileSync(path.join(EVAL, OUT), JSON.stringify(results, null, 2) + '\n');
 console.log(`\nzone accuracy ${zonesRight}/${zonesTotal} = ${(100 * zonesRight / zonesTotal).toFixed(1)}%  score MAE ${results.scoreMAE}  align failures ${results.alignFailures}`);
 console.log(JSON.stringify(confusion));
 if (SET !== 'eval') {
