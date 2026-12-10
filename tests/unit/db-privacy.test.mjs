@@ -15,3 +15,13 @@ test('PRIV-01 Blobs, pixel buffers, image data URLs and image-like fields are re
 test('AC-DB-01 one migration function per version up to DB_VERSION', () => {
   for (let v = 1; v <= DB_VERSION; v++) assert.equal(typeof MIGRATIONS[v], 'function');
 });
+
+import { saveStandard, saveAudit, savePath, saveReport } from '../../public/js/db/db.js';
+test('R6 session-only (mem-) work areas are rejected before any transaction', async () => {
+  const isInvalid = (e) => e.name === 'DBError' && e.code === 'INVALID' && /session-only/.test(e.message);
+  const id = 'mem-123';
+  await assert.rejects(saveStandard({ workAreaId: id, zones: [{ name: 'z' }] }), isInvalid);
+  await assert.rejects(saveAudit({ workAreaId: id }), isInvalid);
+  await assert.rejects(savePath({ ...ok, workAreaId: id }), isInvalid);
+  await assert.rejects(saveReport({ workAreaId: id }), isInvalid);
+});

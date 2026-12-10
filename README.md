@@ -79,7 +79,7 @@ npm start            # http://localhost:4173 — serves public/ with the same he
 
 ## Test
 ```bash
-npm test             # = npm run test:unit (node:test) + npm run test:e2e (Playwright, Chromium)
+npm test             # = npm run test:unit (node:test) + npm run test:e2e (Playwright: desktop Chromium + three phone projects: pixel-chromium, iphone-chromium, iphone-webkit)
 ```
 Results on 2026-11-30, updated 2026-12-10 (this container, headless Chromium from Playwright 1.63.0):
 
@@ -166,7 +166,7 @@ The team and its roles are defined in `.claude/agents/` and [`docs/expert-roster
 ## Known limits (v1)
 - CV thresholds are tuned on **synthetic** samples only. Real shop-floor photos and clips (glare, rotated tools, look-alike items, several people, angled cameras) need a tuning set. Two-point calibration assumes an overhead camera and a flat floor (D6).
 - 5S Snap v2 was tested on 27 synthetic photos (one run), so real workplaces may do worse. Weak spots left: glare (7 of 10 zones right), moved tools (only 5 of 9 found), and one far-away photo that does not line up automatically. Glare can also now make a tool at home read as Out of place (5 false alarms). Further changes need a fresh test set.
-- Tested in Chromium only (desktop, plus Pixel 7 and iPhone 13 viewports with touch on Chromium; not real phones or Safari). Safari and Firefox (WebM/MP4 playback, `requestVideoFrameCallback`, CSP in workers) are untested here. Playwright's Chromium cannot decode H.264, so the MP4 samples are untested in this environment (the app uses WebM wherever the browser supports VP9).
+- Tested in desktop Chromium and, for the phone specs (`tests/e2e/mobile*.spec.mjs`), in Chromium with Pixel 7 and iPhone 13 viewports plus real WebKit (Playwright's iPhone 13 profile). Not tested on real phones or iOS Safari (safe-area insets, 7-day eviction and real quota are not reproduced). Desktop Safari and Firefox are untested. Safari and Firefox (WebM/MP4 playback, `requestVideoFrameCallback`, CSP in workers) are untested here. Playwright's Chromium cannot decode H.264, so the MP4 samples are untested in this environment (the app uses WebM wherever the browser supports VP9).
 - Live camera tested with Chromium's fake camera only, not a real overhead camera.
 - No service worker yet (no offline mode).
 - The Netlify deploy itself and the post-deploy header check were not run from this environment (no Netlify credentials).

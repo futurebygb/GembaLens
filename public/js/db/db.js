@@ -235,9 +235,16 @@ export function withBlob(rec) {
 }
 export const getImage = async (id) => (id ? withBlob(await getOne('images', id)) : null);
 
+// ---------- session-only guard ----------
+/** `mem-` ids are session-only work areas and must never be persisted (checked before any await or transaction). */
+export function assertPersistable(workAreaId) {
+  if (typeof workAreaId === 'string' && workAreaId.startsWith('mem-')) throw new DBError('This work area is session-only and cannot be saved to the library.', 'INVALID');
+}
+
 // ---------- standards ----------
 /** image/thumb: { blob, width, height }. zones: [{ id, name, x, y, w, h, weight }] */
 export async function saveStandard({ workAreaId, image, thumb, zones, sample = false }) {
+  assertPersistable(workAreaId);
   if (!zones || !zones.length) throw new DBError('Add at least one zone.', 'INVALID');
   const id = uuid(), img = await imageRec(id, 'standard', image), th = await imageRec(id, 'standardThumb', thumb); // bytes ready before the transaction
   const rec = { id, workAreaId, imageId: img.id, thumbId: th.id, width: image.width, height: image.height,
@@ -258,6 +265,7 @@ export async function getActiveStandard(workAreaId) {
 
 // ---------- audits ----------
 export async function saveAudit(a) {
+  assertPersistable(a.workAreaId);
   const id = uuid();
   const th = a.thumb ? await imageRec(id, 'auditThumb', a.thumb) : null, ov = a.overlay ? await imageRec(id, 'overlay', a.overlay) : null;
   const rec = { id, workAreaId: a.workAreaId, standardId: a.standardId, createdAt: now(), label: a.label || 'other',
@@ -276,6 +284,7 @@ export const deleteAudit = (id) => deleteWithImages('audits', id);
 
 // ---------- paths (numbers only: PRIV-01) ----------
 export async function savePath(p) {
+  assertPersistable(p.workAreaId);
   const rec = { id: uuid(), workAreaId: p.workAreaId, createdAt: now(), label: p.label || 'other', source: p.source, sampleFps: p.sampleFps,
     frameSize: p.frameSize, calibration: p.calibration, points: p.points, stats: p.stats, heatmap: p.heatmap, sample: !!p.sample, schemaVersion: 1 };
   assertNoPixels(rec);
@@ -287,6 +296,7 @@ export const deletePath = (id) => deleteWithImages('paths', id);
 
 // ---------- reports (metrics snapshotted) ----------
 export async function saveReport(r) {
+  assertPersistable(r.workAreaId);
   const rec = { id: uuid(), workAreaId: r.workAreaId, createdAt: now(), title: String(r.title || 'Kaizen Report').slice(0, 120),
     before: r.before, after: r.after, metrics: r.metrics, notes: r.notes || {}, schemaVersion: 1 };
   await writeTx(['reports', 'workAreas'], (tx) => { tx.objectStore('reports').put(rec); touch(tx, r.workAreaId); }); return rec;
@@ -296,6 +306,7 @@ export const getReport = (id) => getOne('reports', id);
 export const deleteReport = (id) => deleteWithImages('reports', id);
 
 function touch(tx, workAreaId) {
+  assertPersistable(workAreaId);
   const wa = tx.objectStore('workAreas'); const g = wa.get(workAreaId);
   g.onsuccess = () => { if (g.result) wa.put({ ...g.result, updatedAt: now() }); };
 }

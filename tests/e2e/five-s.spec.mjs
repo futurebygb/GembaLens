@@ -23,7 +23,7 @@ test('AC-5S-03 manual 4-corner alignment works (fallback path)', async ({ page, 
   const id = await newArea(page); await sampleStandard(page, id);
   await page.goto(`/#/area/${id}/audit`); await page.click('#use-sample-audit');
   await page.waitForSelector('#save-audit', { timeout: 60_000 });
-  await page.click('text=Align by hand instead');
+  await page.click('#align-by-hand');
   await page.click('summary');
   // Landmarks: the 4 corners of the header sign / clock area, computed from the known camera move in the generator.
   const std = [[70, 40], [1210, 36], [1210, 590], [0, 590]];
