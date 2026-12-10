@@ -331,3 +331,14 @@ evidence: five-s, five-s-v2, mobile specs 16 passed; V2-02 UI test now "expected
 needs: Vera (remove test.fail marker) · Dana (confirm audits store keeps `reason`).
 ```
 Routing: Dana dispatched (D1, read-mostly review of public/js/db/**). Marker removal folded into Vera's V4 task.
+
+**D1 Dana (indexeddb-expert), review of R1** → no changes
+```
+HANDOFF
+status: APPROVED
+summary: saveAudit stores zoneResults by structured clone (no whitelist), so reason/homeScore/colorDiff persist; export/import
+  round-trip them (AC-DB-02 passes); old audits without reason render with no note; no pixel data newly stored per zone.
+needs: Vera - remove stale test.fail at five-s-v2.spec.mjs:55; optional export/import round-trip assertion for `reason`.
+risks: zr.debug only when opts.debug; keep dev-only.
+```
+Routing: both Vera items folded into V4.
