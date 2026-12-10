@@ -442,3 +442,16 @@ summary: page has no script/style/inline handlers, no external URLs; both images
   uploaded / runs on your device" still true; .md links harmless (served by extension, nosniff applies).
 needs (optional): Bo - curl -sI the .md links after deploy to confirm content type.
 ```
+
+**W1 Wren (ux-designer-apple-hig), review of R3/R2 copy**
+```
+HANDOFF
+status: CHANGES REQUESTED
+summary: content honest, arithmetic checked (row sums, diagonals, percents). MUST: (1) correct confusion cells marked by bold
+  only -> add visually-hidden "(correct)"; (2) CV_EXCEPTION copy promises "line the photos up by hand" but the card only has
+  Try again; (3) BAD_ZONE says "redraw it" but offers only Try again -> "Open standard". SHOULD: headline first, fold/reorder,
+  cut duplicates, plainer terms ("right answers"), plain conflict note, data-file list with 44 px targets, shorter alt text,
+  next step on the color reason line, row label cleanup, scroll cue.
+needs: Rio (apply) · Sable (dark-mode contrast of 13 px footnote/reason text) · Vera (axe + test for "(correct)").
+```
+Routing: held until Kai's K3 review arrives, then one combined change list goes to Rio (single writer for the page).
