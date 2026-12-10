@@ -765,3 +765,12 @@ findings: Low: the db.save* functions do not reject `mem-` ids themselves; only 
 needs: Dana (optional db guard) · Vera (full suite; optionally check that no `mem-` record is persisted).
 ```
 Routing (Mira): D4 Dana dispatched for the db guard (public/js/db/** + unit test; no overlap with Vera's e2e files).
+
+**D4 Dana (indexeddb-expert)** → public/js/db/db.js, API.md, tests/unit/db-privacy.test.mjs
+```
+HANDOFF
+status: DONE
+summary: Exported assertPersistable(workAreaId). Before any transaction, saveStandard, saveAudit, savePath, saveReport
+  and touch reject `mem-` ids with DBError code INVALID. No schema change. Unit tests: 34/34.
+needs: none
+```
