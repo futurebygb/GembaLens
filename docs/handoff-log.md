@@ -572,3 +572,16 @@ risks: updateWorkArea/deleteWithImages not on the probe path; root cause to conf
 Routing: Tess's T3 review (wave 1) checks the transaction-await rule independently; Dana's contract + Wren's spec go to Rio (R5).
 
 ## Wave 2
+
+**V6 (continued) Vera** — WebKit 26.6 installed (`npx playwright install webkit` + `install-deps`); Chromium unaffected.
+```
+evidence: WebKit iPhone 13 emulation smoke: OpenCV worker initialises; sample 5s:compare = 60%.
+  Raw IndexedDB in WebKit: ephemeral browser.newContext() (private-like): plain object OK, ArrayBuffer OK, Blob FAILS with
+  UnknownError "Error preparing Blob/File data to be stored in object store" on the request, transaction aborts, tx.error null.
+  launchPersistentContext: Blob OK. => Dana's root cause CONFIRMED in a real WebKit engine.
+  The app's Save standard (with Dana's ArrayBuffer fix at HEAD) passed in the ephemeral WebKit context.
+needs: Mira - green light for final specs + projects iphone-webkit / pixel-chromium / iphone-chromium.
+risks: Linux WebKit is not iOS Safari (safe areas, eviction, device speed not covered).
+```
+Routing: green light given (V7). Vera first proves the fix with a before/after (pre-fix db.js must fail, fixed one pass) in
+the ephemeral WebKit context, then writes the UI flow specs once Rio's R5 lands.
