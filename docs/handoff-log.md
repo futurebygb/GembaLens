@@ -524,3 +524,32 @@ Problems: (A) "Save standard" fails in an iPhone Chrome incognito tab (WebKit) w
 | 2 | R5 build A (UI side: prepare data first, downscale 1600 px JPEG 0.85, friendly message, run audit without saving) + B + C (Rio) | D2 contract, W2 spec |
 | 3 | Reviews: Dana reviews Rio's save path · Wren reviews screens · Tess reviews image prep | R5 |
 | 4 | V7 Playwright tests iPhone/Pixel (WebKit if available + Chromium), storage failure, align hint; full suite (Vera) | R5 |
+
+## Wave 1
+**V6 Vera (qa-test-engineer)** → `tests/e2e/README-mobile-plan.md`
+```
+HANDOFF
+status: DONE (WebKit blocked)
+summary: Playwright 1.63.0; `npx playwright install webkit` failed: cdn.playwright.dev and playwright.download.prss.microsoft.com
+  refused by the session's network policy (403). Chromium unaffected. Plan written: iphone-webkit / iphone-chromium /
+  pixel-chromium projects; happy path via the action bar only; storage failure by addInitScript (open UnknownError, put
+  QuotaExceededError/UnknownError, Blob DataCloneError); align hint via ALIGN_FAILED stub; WebKit smoke.
+needs: Mira - allow the download host · Rio - stable ids · Wren - exact copy.
+risks: injected failures prove handling, not that Safari raises them.
+```
+Routing: Mira proposed a personal "GembaLens" environment allowing cdn.playwright.dev; the user approved it and this
+session moved onto it. Vera resumed to retry the WebKit install.
+
+**W2 Wren (ux-designer-apple-hig)** → `docs/design/ux/mobile-actions.md`
+```
+HANDOFF
+status: DONE
+summary: sticky .action-bar at <= 700 px (per-screen table, primary last, aria-disabled + reason in #action-status, safe-area
+  padding); compact zone list (button.zone-toggle, one panel open); toasts + announce ("Sample photo loaded", "5 zones added",
+  "Standard saved", ...); align hint #align-hint, n = min(std, aud) points, "Ready: check zones"; storage banner (exact
+  copy), memory mode "Continue without saving" with in-memory standard; generic failure with "Details: <name>".
+needs: Rio (build) · Dana (STORAGE_UNAVAILABLE + probe + original name) · Sable (styling) · Vera (tests) · Quill (HIG note)
+risks: existing manualAlign bug: typing only point 4 enables Check zones; iOS dynamic toolbar vs sticky bar untested.
+```
+Routing: Sable and Quill are outside the team the user named for this job; Rio styles with existing tokens, and the HIG note
+is logged as an open item for Quill. Calibration button keeps the label "Done" (AC-CAL-01). Spec goes to Rio with Dana's contract.
