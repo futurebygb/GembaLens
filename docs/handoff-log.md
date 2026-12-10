@@ -711,3 +711,16 @@ breakpoint logged as open). Wren updates the spec to match (W4, docs only, paral
 **W4 Wren (ux-designer-apple-hig)** → `docs/design/ux/mobile-actions.md` updated to the merged decisions (accepted MUST 1-2,
 SHOULD 3, 4, 6-10; Dana's recoverable memory mode + session-only work area "This tab only (not saved)"; declined 5 and 11,
 tablet layout listed under Open questions). Docs only.
+
+**V7 part 2 Vera (qa-test-engineer)** → `tests/e2e/mobile-flow.spec.mjs` (draft, AC-MOB-05..10 + 08b), `tests/fixtures/exif6.jpg`, README test lines
+```
+HANDOFF
+status: PARTIAL (drafted against R5; final runs held for R6)
+passing in progress runs: AC-MOB-05 happy path to 60% via the bar (all three projects), 06b, 06c, 07a/b align hint 0->4 +
+  point-4 bug, 08 one panel open, 09 reload in fresh document = 60%, 10 EXIF-6 fallback.
+failing against R5: REAL BUG - action bar sits inside `work`; when a banner pushes `work` below the fold, sticky can't leave
+  its parent, so the bar is off-screen and untappable at scrollY 0 (06a on iphone-chromium, iphone-webkit, pixel-chromium);
+  06d recovery, 06e banner in viewport, 08b Remove 44 px are R6 targets.
+needs: Rio (bar under a full-screen container) · Mira (R6 contract, go for final runs).
+```
+Routing: the bar-placement bug was added to Rio's running R6 task (SendMessage).
