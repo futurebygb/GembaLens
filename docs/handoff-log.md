@@ -660,3 +660,18 @@ summary: no frames/faces; images stored are the user's 5S photos only; assertNoP
   (CSSOM only); largest file 8.05 MB.
 needs: Mira (confirm green suite) · Rio (optional guard in h() against a style string attribute).
 ```
+
+**D3 Dana (indexeddb-expert), review of R5**
+```
+HANDOFF
+status: CHANGES REQUESTED
+summary: wiring matches D2 (Blobs passed; no awaits inside transactions; codes + real names mapped/logged; one-off
+  UnknownError with a healthy probe -> "Try again", not memory mode; memory mode never writes; orFallback/loadArea rethrow
+  real errors). Findings: (1) session.storageUnavailable is sticky - a transient open failure keeps a normal user in memory
+  mode until reload; (2) library + area page call db directly, so when the DB truly can't open memory mode is unreachable by
+  normal navigation; (3) fixed in Dana's layer: a full disk after a failed save was reported as "private tab" - now QUOTA;
+  (4) probe cost tiny, scratch DB harmless; (5) orFallback should show the banner.
+needs: Rio (re-probe + clear flag; library/area page in memory mode; banner in orFallback) · Vera (recovery + one-off tests).
+```
+Decision (Mira): memory mode must be reachable through normal navigation (the user asked that the audit can still be run
+without saving), so the library and area page get a session-only path. Combined fix list goes to Rio (R6) after W3/T4.

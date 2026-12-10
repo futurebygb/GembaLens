@@ -113,7 +113,7 @@ async function writeTx(stores, fn) {
   try { await done; } catch (e) {
     if (e.code !== 'QUOTA' && e.code !== 'INVALID' && e.code !== 'NOT_FOUND') {
       const st = await storageStatus().catch(() => ({ available: true }));
-      if (!st.available) throw unavailable(e.cause || e);
+      if (!st.available) throw st.reason === 'QuotaExceededError' ? mapError({ name: 'QuotaExceededError', message: 'storage is full (the probe write was refused too)' }) : unavailable(e.cause || e);   // a full disk is QUOTA, not "private tab"
     }
     throw e;
   }
