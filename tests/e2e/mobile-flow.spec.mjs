@@ -354,7 +354,6 @@ test.describe('memory mode (R6)', () => {
     await toStandardWithSampleZones(page, id);
     await page.locator('#save-standard').tap(); await page.waitForURL(new RegExp(`#/area/${id}$`));
     await expect(page.getByRole('link', { name: 'Run 5S audit' })).toBeVisible();
-    await page.waitForTimeout(700);        // let the area screen finish loading its thumbnail (renderArea's getImage has no storage fallback: reported to Rio)
     await page.evaluate(() => { window.__GL_TEST_FAIL_STORAGE = 'UnknownError'; });
     await page.evaluate((id) => { location.hash = `#/area/${id}/standard`; }, id);
     await expect(page.locator('[data-banner="storage"]')).toContainText(UNAVAILABLE);
@@ -380,5 +379,25 @@ test.describe('memory mode (R6)', () => {
     await expect(page.locator('.action-status')).toHaveText('Not saved. Details at the top of the page.');
     await expect(page.locator('.action-status')).toHaveClass(/is-reason/);
     await expect(page.locator('#save-standard')).toBeEnabled();
+  });
+
+  test('AC-MOB-14 storage failing at the thumbnail read (area page and library): warning banner, no page error, no unhandled rejection', async ({ page }) => {
+    const rejections = [];
+    await page.addInitScript(() => { window.__rej = []; window.addEventListener('unhandledrejection', (e) => window.__rej.push(String(e.reason && (e.reason.code || e.reason.name || e.reason)))); });
+    const id = await newArea(page, 'Thumb read');
+    await toStandardWithSampleZones(page, id);
+    await page.locator('#save-standard').tap(); await page.waitForURL(new RegExp(`#/area/${id}$`));
+    await expect(page.getByRole('link', { name: 'Run 5S audit' })).toBeVisible();
+    await page.evaluate(() => { window.__GL_TEST_FAIL_STORAGE = 'UnknownError'; });
+    // area page: re-render it with storage failing (the thumbnail read is the first db call)
+    await page.evaluate(() => { location.hash = '#/'; }); await page.evaluate((id) => { location.hash = `#/area/${id}`; }, id);
+    await expect(page.locator('[data-banner="storage"]')).toContainText(UNAVAILABLE);
+    await expect(page.locator('main.view h1, #view h1').first()).toBeVisible();
+    // library
+    await page.evaluate(() => { location.hash = '#/'; });
+    await expect(page.locator('[data-banner="storage"]')).toContainText(UNAVAILABLE);
+    await expect(page.locator('#new-area')).toBeVisible();
+    await page.waitForTimeout(300);                       // give a stray rejection time to surface
+    expect(await page.evaluate(() => window.__rej), 'unhandled rejections').toEqual([]);
   });
 });
